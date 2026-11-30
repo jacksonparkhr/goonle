@@ -811,10 +811,11 @@
   $("btn-stats").onclick = openStats;
   const soundBtn = $("btn-sound");
   function showSound() {
+    if (!soundBtn) return;
     soundBtn.textContent = sfx.isMuted() ? "🔇" : "🔊";
     soundBtn.setAttribute("aria-label", sfx.isMuted() ? "Turn sound on" : "Turn sound off");
   }
-  soundBtn.onclick = () => { sfx.setMuted(!sfx.isMuted()); showSound(); if (!sfx.isMuted()) sfx.hint(); };
+  if (soundBtn) soundBtn.onclick = () => { sfx.setMuted(!sfx.isMuted()); showSound(); if (!sfx.isMuted()) sfx.hint(); };
   showSound();
 
   function currentStreak() {
