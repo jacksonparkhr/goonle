@@ -137,6 +137,130 @@
     dist: { under: 0, par: 0, p1: 0, p2: 0, p3: 0, lost: 0 },
   };
 
+  // ---------- sound effects ----------
+  // Every sound is synthesized with Web Audio (no audio files), so there's nothing extra to load.
+  // Browsers only allow audio after the player's first tap or key press; the context is created then.
+  const sfx = (() => {
+    let ctx = null, master = null, noiseBuf = null;
+    const last = {};                                   // per-sound throttle, so bursts don't pile up
+    const muted = () => !!store.muted;
+
+    function ready() {
+      if (muted()) return false;
+      try {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          ctx = new AC();
+          master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+          noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (ctx.state === "suspended") ctx.resume();
+        return true;
+      } catch { return false; }
+    }
+    function gap(name, ms) {                           // true if this sound played too recently
+      const now = performance.now();
+      if (last[name] && now - last[name] < ms) return true;
+      last[name] = now; return false;
+    }
+    function env(g, t, vol, attack, decay) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    }
+    // a pitched blip that can slide from one frequency to another
+    function tone(f1, f2, dur, type, vol, when = 0) {
+      const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f1, t);
+      if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(g, t, vol, 0.005, dur); o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    // filtered noise: the wet, splashy part of every effect
+    function noise(dur, filter, f1, f2, vol, when = 0, q = 1) {
+      const t = ctx.currentTime + when, src = ctx.createBufferSource(), bq = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf; bq.type = filter; bq.Q.value = q;
+      bq.frequency.setValueAtTime(f1, t);
+      if (f2 !== f1) bq.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(g, t, vol, 0.004, dur);
+      src.connect(bq).connect(g).connect(master); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    }
+
+    return {
+      unlock() { ready(); },
+      key() { if (!ready() || gap("key", 35)) return; noise(0.035, "highpass", 2500, 2500, 0.12); tone(1200, 900, 0.03, "triangle", 0.05); },
+      back() { if (!ready() || gap("key", 35)) return; tone(500, 350, 0.05, "triangle", 0.07); },
+      bad() { if (!ready() || gap("bad", 200)) return; tone(160, 90, 0.16, "square", 0.08); tone(120, 70, 0.18, "square", 0.07, 0.11); },
+      whoosh() { if (!ready() || gap("whoosh", 60)) return; noise(0.3, "bandpass", 500, 2800, 0.16, 0, 1.6); },
+      splat(big = false) {
+        if (!ready() || gap("splat", big ? 70 : 40)) return;
+        const v = big ? 0.32 : 0.4;
+        noise(big ? 0.35 : 0.22, "lowpass", 1800, 300, v);            // wet slap
+        tone(big ? 140 : 190, 55, big ? 0.22 : 0.14, "sine", v * 0.9); // thump
+        noise(0.12, "highpass", 3500, 3500, v * 0.35, 0.03);          // droplets
+      },
+      hint() { if (!ready()) return; tone(880, 880, 0.12, "sine", 0.12); tone(1320, 1320, 0.18, "sine", 0.1, 0.09); },
+      flood() { if (!ready()) return; noise(0.9, "lowpass", 2500, 200, 0.35); tone(90, 40, 0.6, "sine", 0.3); },
+      // a short low "uuuhh" groan: a buzzy voice-like tone shaped by vowel formants, pitch rising then sagging
+      groan() {
+        if (!ready()) return;
+        const t = ctx.currentTime, dur = 0.85;
+        const src = ctx.createOscillator(); src.type = "sawtooth";
+        src.frequency.setValueAtTime(105, t);
+        src.frequency.linearRampToValueAtTime(150, t + 0.22);
+        src.frequency.linearRampToValueAtTime(135, t + 0.5);
+        src.frequency.exponentialRampToValueAtTime(82, t + dur);
+        const lfo = ctx.createOscillator(), lfoAmt = ctx.createGain();   // shaky vibrato
+        lfo.frequency.value = 6.5; lfoAmt.gain.value = 4; lfo.connect(lfoAmt).connect(src.frequency);
+        const out = ctx.createGain();
+        out.gain.setValueAtTime(0.0001, t);
+        out.gain.exponentialRampToValueAtTime(0.9, t + 0.09);
+        out.gain.setValueAtTime(0.9, t + 0.55);
+        out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        // "uh" sliding toward "oh": three formant bands
+        [[650, 480, 1], [1080, 820, 0.5], [2500, 2400, 0.18]].forEach(([fa, fb, amp]) => {
+          const bp = ctx.createBiquadFilter(), g = ctx.createGain();
+          bp.type = "bandpass"; bp.Q.value = 7;
+          bp.frequency.setValueAtTime(fa, t); bp.frequency.linearRampToValueAtTime(fb, t + dur);
+          g.gain.value = amp; src.connect(bp).connect(g).connect(out);
+        });
+        out.connect(master);
+        noise(dur * 0.9, "bandpass", 900, 600, 0.05, 0, 1.5);           // a bit of breath
+        src.start(t); lfo.start(t); src.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      },
+      // GOON is made: a rising "whoop" into a bright major arpeggio with a sparkly tail
+      win() {
+        if (!ready()) return;
+        tone(220, 880, 0.35, "sine", 0.18);                           // whoop up
+        noise(0.4, "bandpass", 600, 5000, 0.1, 0, 2);                 // rushing air under it
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {          // C E G C
+          tone(f, f, 0.32, "triangle", 0.16, 0.28 + i * 0.085);
+          tone(f * 2, f * 2, 0.18, "sine", 0.04, 0.28 + i * 0.085);   // shimmer octave
+        });
+        [1046.5, 783.99, 1046.5, 1318.5].forEach(f =>                 // held final chord
+          tone(f, f, 0.9, "triangle", 0.07, 0.66));
+        for (let i = 0; i < 7; i++)                                   // twinkles
+          tone(2000 + Math.random() * 2000, 2000 + Math.random() * 2000, 0.07, "sine", 0.05, 0.75 + i * 0.07);
+      },
+      gooner() {
+        if (!ready()) return;
+        tone(110, 38, 0.45, "sine", 0.55);                            // heavy boom
+        noise(0.35, "lowpass", 3000, 400, 0.4);                       // splash
+        [261.63, 329.63, 392, 523.25].forEach(f =>                    // big brassy chord stab
+          tone(f, f, 0.55, "sawtooth", 0.035, 0.02));
+        tone(330, 330, 0.12, "square", 0.05, 0.02); tone(495, 495, 0.2, "square", 0.04, 0.08); // punchy accent
+        tone(1568, 1568, 0.4, "sine", 0.06, 0.12); tone(2093, 2093, 0.5, "sine", 0.05, 0.2);   // ding on top
+      },
+      setMuted(m) { store.muted = m; save(); if (!m) ready(); },
+      isMuted: muted,
+    };
+  })();
+  // unlock audio on the first interaction anywhere
+  addEventListener("pointerdown", () => sfx.unlock(), { once: true });
+  addEventListener("keydown", () => sfx.unlock(), { once: true });
+
   // ---------- game state ----------
   let mode = "daily";
   let game = null;   // {mode, day, start, target, par, path[], status, hints}
@@ -257,6 +381,7 @@
   }
 
   function shakeInput() {
+    sfx.bad();
     const row = ladderEl.querySelector(".tile.input")?.parentElement;
     if (!row) return;
     row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
@@ -297,7 +422,8 @@
   }
 
   function splashOnto(tile, delay = 0) {
-    if (!tile || reduceMotion || !tile.animate) return;
+    if (!tile || reduceMotion || !tile.animate) { sfx.splat(); return; }
+    setTimeout(() => sfx.whoosh(), delay);
     const kb = $("keyboard").getBoundingClientRect();
     const t = tile.getBoundingClientRect();
     const sx = kb.left + kb.width / 2 + rand(-40, 40), sy = kb.top + 10;   // fired from the player's keys
@@ -324,6 +450,7 @@
   }
 
   function impact(tile, ex, ey, w) {
+    sfx.splat();
     // the splat: overshoots, settles, then slowly fades
     const rot = rand(0, 360), size = w * 1.2;
     const splat = blob("splat", ex - size / 2, ey - size / 2, size, size);
@@ -417,6 +544,7 @@
     // once every splat has landed: a quick white flash, a short hold, then the white slides away
     // and GOONER! is left behind
     function covered() {
+      sfx.flood();
       layer.animate([{ background: "rgba(255,255,255,0)" }, { background: "rgba(255,255,255,.35)" }, { background: "rgba(255,255,255,0)" }],
         { duration: 300 });
       const clear = layer.animate([
@@ -435,6 +563,7 @@
 
   // "GOONER!" written diagonally in splashed white: lands with a splat, drips, holds, then melts away
   function goonerWord() {
+    setTimeout(() => sfx.gooner(), 180);
     if (!document.getElementById("splatter-filter")) {
       // rough, splattery edges for the letters
       document.body.insertAdjacentHTML("beforeend", `<svg id="splatter-filter" width="0" height="0" style="position:absolute">
@@ -501,6 +630,7 @@
   }
 
   function bigSplat(layer, x, y, size) {
+    sfx.splat(true);
     const rot = rand(0, 360);
     const s = blob("splat", x - size / 2, y - size / 2, size, size);
     s.innerHTML = SPLAT_SVG;
@@ -549,11 +679,25 @@
   }
 
   // ---------- input ----------
+  // Keys pressed after a puzzle is finished used to be silently ignored, which looked like a
+  // broken keyboard. Now they say what's going on, and Enter starts the next Unlimited puzzle.
+  let lastDoneHint = 0;
+  function pressWhenDone(k) {
+    if (game.mode === "unlimited" && k === "enter") return $("btn-next").click();
+    const now = performance.now();
+    if (now - lastDoneHint < 1500) return;
+    lastDoneHint = now;
+    toast(game.mode === "unlimited"
+      ? "Solved! Press Enter for the next puzzle"
+      : "Today’s puzzle is done. Try Unlimited, or come back tomorrow", "good", 2600);
+  }
+
   function press(k) {
-    if (busy || game.status !== "playing") return;
+    if (busy) return;
+    if (game.status !== "playing") return pressWhenDone(k);
     if (k === "enter") return submit();
-    if (k === "back") { buffer = buffer.slice(0, -1); return render(); }
-    if (/^[a-z]$/.test(k) && buffer.length < 4) { buffer += k; render(); }
+    if (k === "back") { if (buffer) sfx.back(); buffer = buffer.slice(0, -1); return render(); }
+    if (/^[a-z]$/.test(k) && buffer.length < 4) { buffer += k; sfx.key(); render(); }
   }
 
   function submit() {
@@ -580,6 +724,8 @@
     save();
     render(true);
     if (won) {
+      sfx.groan();                       // the splash shoots...
+      setTimeout(() => sfx.win(), 450);  // ...then the celebration
       const steps = game.path.length - 1;
       const d = steps - game.par;
       const msg = d < 0 ? "Shortcut through the stars! Under par! 🌠"
@@ -616,7 +762,7 @@
     const cur = game.path[game.path.length - 1];
     const sp = forwardPath(cur, game.target, game.path);
     if (!sp) { toast("No path to GOON from here", "bad"); return; }
-    game.hints++; save(); render();
+    game.hints++; save(); render(); sfx.hint();
     toast(`💡 Try ${sp[1].toUpperCase()}`, "good", 4000);
   };
   $("btn-next").onclick = () => {
@@ -663,6 +809,13 @@
   });
   $("btn-help").onclick = () => $("modal-help").classList.remove("hidden");
   $("btn-stats").onclick = openStats;
+  const soundBtn = $("btn-sound");
+  function showSound() {
+    soundBtn.textContent = sfx.isMuted() ? "🔇" : "🔊";
+    soundBtn.setAttribute("aria-label", sfx.isMuted() ? "Turn sound on" : "Turn sound off");
+  }
+  soundBtn.onclick = () => { sfx.setMuted(!sfx.isMuted()); showSound(); if (!sfx.isMuted()) sfx.hint(); };
+  showSound();
 
   function currentStreak() {
     const s = store.stats;
@@ -763,6 +916,8 @@
   // ---------- boot ----------
   game = getGame(mode);
   render();
-  if (game.status === "won") toast("You’ve already landed today! ⭐", "good", 0);
+  // take keyboard focus so typing works straight away, even when the page is embedded
+  try { window.focus(); } catch { /* ignore */ }
+  if (game.status === "won") toast("You’ve already landed today! Try Unlimited ⭐", "good", 0);
   if (!store.seenHelp) { store.seenHelp = true; save(); $("modal-help").classList.remove("hidden"); }
 })();

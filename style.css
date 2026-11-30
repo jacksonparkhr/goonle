@@ -254,3 +254,9 @@ main {
 .gooner-splat { position: absolute; opacity: .9; z-index: -1; }
 .gooner-splat svg { width: 100%; height: 100%; display: block; }
 .gooner-drip { position: absolute; background: #fff; border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%; transform-origin: top; }
+
+.head-right { display: flex; gap: 6px; }
+/* keep the title centered now that the right side has two buttons */
+header { display: grid; grid-template-columns: 1fr auto 1fr; }
+header > #btn-help { justify-self: start; }
+header > .head-right { justify-self: end; }
