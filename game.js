@@ -363,9 +363,6 @@
       : `Get to <b>GOON</b> in as few steps as possible.`;
 
     const playing = game.status === "playing";
-    $("btn-hint").disabled = !playing || game.hints >= MAX_HINTS;
-    $("hint-count").textContent = `(${MAX_HINTS - game.hints})`;
-    $("btn-hint").classList.toggle("hidden", !playing);
     $("btn-next").classList.toggle("hidden", playing || game.mode !== "unlimited");
 
     document.querySelectorAll(".modes button").forEach(b =>
@@ -757,14 +754,6 @@
   }
 
   // ---------- actions ----------
-  $("btn-hint").onclick = () => {
-    if (game.status !== "playing" || game.hints >= MAX_HINTS) return;
-    const cur = game.path[game.path.length - 1];
-    const sp = forwardPath(cur, game.target, game.path);
-    if (!sp) { toast("No path to GOON from here", "bad"); return; }
-    game.hints++; save(); render(); sfx.hint();
-    toast(`💡 Try ${sp[1].toUpperCase()}`, "good", 4000);
-  };
   $("btn-next").onclick = () => {
     store.games.unlimited = newGame("unlimited"); save();
     game = store.games.unlimited; buffer = ""; toast(""); render();
@@ -863,7 +852,7 @@
     const head = el("div", "rc-head");
     head.append(el("span", "rc-title", label), el("span", "rc-verdict", verdict));
     const chips = el("div", "rc-chips");
-    for (const [n, l] of [[steps, "Steps"], [game.par, "Par"], [game.hints, "Hints"]]) {
+    for (const [n, l] of [[steps, "Steps"], [game.par, "Par"]]) {
       const c = el("div", "rc-chip");
       c.append(el("b", null, n), el("span", null, l));
       chips.append(c);
@@ -883,11 +872,10 @@
     const steps = game.path.length - 1;
     const badge = steps < game.par ? " 🌠" : steps === game.par ? " ⭐" : "";
     const head = `${game.start.toUpperCase()} → ${game.target.toUpperCase()} in ${steps} (par ${game.par})${badge}`;
-    const hints = game.hints ? `\n💡 ${game.hints} hint${game.hints === 1 ? "" : "s"}` : "";
     // one row per step you played (the start word isn't yours, so it's left out)
     const grid = game.path.slice(1).map(w =>
       [...w].map((c, j) => c === game.target[j] ? "🟨" : "⬛").join("")).join("\n");
-    return `${label}\n${head}${hints}\n\n${grid}${withLink ? "\n\n" + SHARE_URL : ""}`;
+    return `${label}\n${head}\n\n${grid}${withLink ? "\n\n" + SHARE_URL : ""}`;
   }
 
   async function copy(text) {
