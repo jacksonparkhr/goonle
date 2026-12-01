@@ -715,12 +715,21 @@
     splashLatest();
   }
 
+  // GoatCounter events (only counted on the real site; harmless if the script is blocked)
+  function track(name) {
+    try {
+      if (!/goonle\.fun$/.test(location.hostname)) return;
+      window.goatcounter?.count?.({ path: name, title: name, event: true });
+    } catch { /* ignore */ }
+  }
+
   function finish(won) {
     game.status = won ? "won" : "lost";
     if (game.mode === "daily") recordDaily(won);
     save();
     render(true);
     if (won) {
+      track(`solved-${game.mode}`);
       sfx.groan();                       // the splash shoots...
       setTimeout(() => sfx.win(), 450);  // ...then the celebration
       const steps = game.path.length - 1;
@@ -887,8 +896,8 @@
       prompt("Copy your result:", text);
     }
   }
-  $("btn-share").onclick = () => copy(shareText());
-  $("btn-share-streak").onclick = () =>
+  $("btn-share").onclick = () => { track("share-results"); copy(shareText()); };
+  $("btn-share-streak").onclick = () => track("share-streak") ||
     copy(`I'm on a ${currentStreak()}-day Goonle streak (best ${store.stats.maxStreak})! Can you reach GOON?\n${SHARE_URL}`);
 
   function updateCountdown() {
