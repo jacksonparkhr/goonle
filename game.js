@@ -832,7 +832,7 @@
   }
 
   // The page runs inside a sandboxed frame, so location.href is not a link people can open.
-  const SHARE_URL = "https://jacksonparkhr.github.io/goonle/";
+  const SHARE_URL = "https://goonle.fun/";
 
   // The result shown in the Statistics window: a real mini board, not text.
   // (Share results still copies the spoiler-free emoji version below.)
