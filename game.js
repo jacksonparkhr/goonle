@@ -417,11 +417,18 @@
 
   // ---------- splash animation ----------
   // A white drop flies up from the player's keyboard and splats onto a tile.
-  const SPLAT_SVG = `<svg viewBox="0 0 40 40"><g fill="#fff">
-    <circle cx="20" cy="21" r="10"/><circle cx="12" cy="14" r="5"/><circle cx="27" cy="12" r="4.5"/>
-    <circle cx="30" cy="25" r="5"/><circle cx="13" cy="29" r="4.5"/><circle cx="22" cy="31" r="3.5"/>
-    <circle cx="20" cy="9" r="3"/><circle cx="5" cy="20" r="2"/><circle cx="35" cy="17" r="1.8"/>
-    <circle cx="34" cy="34" r="2.2"/><circle cx="6" cy="34" r="1.6"/><circle cx="25" cy="3.5" r="1.6"/></g></svg>`;
+  // The splat shape (same circles as the logo), drawn ONCE into a picture. Every splat on screen
+  // then reuses that one picture, so phones only move it around instead of redrawing a shape.
+  const SPLAT_CIRCLES = [[20,21,10],[12,14,5],[27,12,4.5],[30,25,5],[13,29,4.5],[22,31,3.5],
+    [20,9,3],[5,20,2],[35,17,1.8],[34,34,2.2],[6,34,1.6],[25,3.5,1.6]];
+  try {
+    const c = document.createElement("canvas"), px = 768, k = px / 40;
+    c.width = c.height = px;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff";
+    for (const [cx, cy, r] of SPLAT_CIRCLES) { x.beginPath(); x.arc(cx * k, cy * k, r * k, 0, Math.PI * 2); x.fill(); }
+    document.documentElement.style.setProperty("--splat-img", `url(${c.toDataURL("image/png")})`);
+  } catch { /* no canvas: splats just won't show */ }
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Spawns a fixed-position white element and returns it
@@ -467,10 +474,10 @@
         opacity: p.t < 0.05 ? 0 : 1,
         offset: p.t,
       }));
-      const anim = d.animate(frames, { duration: FLY, delay: delay + lag, easing: "cubic-bezier(.45,.05,.8,.6)", fill: "forwards" });
+      const anim = d.animate(frames, { duration: FLY, delay: delay + lag, easing: "cubic-bezier(.45,.05,.8,.6)", fill: "both" });
       anim.onfinish = () => {
         d.remove();
-        if (i !== 0) return;
+        if (i !== 0 || !tile.isConnected) return;   // the board was redrawn meanwhile: nothing to hit
         const now = tile.getBoundingClientRect();
         impact(tile, now.left + now.width / 2, now.top + now.height / 2, now.width);
       };
@@ -482,17 +489,16 @@
     // the splat: overshoots, settles, then slowly fades
     const rot = rand(0, 360), size = w * 1.2;
     const splat = blob("splat", ex - size / 2, ey - size / 2, size, size);
-    splat.innerHTML = SPLAT_SVG;
     splat.animate([
       { transform: `rotate(${rot}deg) scale(.15)`, opacity: 1 },
       { transform: `rotate(${rot + 8}deg) scale(1.3, 1.15)`, opacity: 1, offset: 0.12 },
       { transform: `rotate(${rot}deg) scale(.95, 1.02)`, opacity: 1, offset: 0.22 },
       { transform: `rotate(${rot}deg) scale(1)`, opacity: 1, offset: 0.7 },
       { transform: `rotate(${rot}deg) scale(1.04)`, opacity: 0 },
-    ], { duration: 1500, easing: "ease-out", fill: "forwards" }).onfinish = () => splat.remove();
+    ], { duration: 1500, easing: "ease-out", fill: "both" }).onfinish = () => splat.remove();
 
     // spray: droplets burst outward and fall with gravity
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 6; i++) {
       const s = rand(3, 7), ang = rand(0, Math.PI * 2), dist = rand(w * 0.6, w * 1.3);
       const dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist;
       const p = blob("drop", ex - s / 2, ey - s / 2, s, s);
@@ -500,7 +506,7 @@
         { transform: "translate(0,0) scale(1)", opacity: 1 },
         { transform: `translate(${dx * 0.7}px, ${dy * 0.7 - 12}px) scale(1)`, opacity: 1, offset: 0.45 },
         { transform: `translate(${dx}px, ${dy + 28}px) scale(.5)`, opacity: 0 },
-      ], { duration: rand(450, 700), easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" }).onfinish = () => p.remove();
+      ], { duration: rand(450, 700), easing: "cubic-bezier(.2,.7,.4,1)", fill: "both" }).onfinish = () => p.remove();
     }
 
     // drips: run down from the bottom of the splat
@@ -512,7 +518,7 @@
         { transform: "translateY(0) scaleY(1)", opacity: 1, offset: 0.15 },
         { transform: `translateY(${rand(14, 26)}px) scaleY(3.2)`, opacity: 1, offset: 0.75 },
         { transform: `translateY(${rand(30, 40)}px) scaleY(2)`, opacity: 0 },
-      ], { duration: rand(1100, 1500), delay: rand(120, 300), easing: "ease-in", fill: "forwards" }).onfinish = () => drip.remove();
+      ], { duration: rand(1100, 1500), delay: rand(120, 300), easing: "ease-in", fill: "both" }).onfinish = () => drip.remove();
     }
 
     // the box takes the hit: squash, rebound, wobble; the row jolts a little
@@ -538,6 +544,7 @@
     if (!finaleRuns()) return;
     statsOpenedForWin = false;
     setTimeout(openStatsOnce, 9000);   // safety net if an animation never reports back
+    goonerPic = makeGoonerPicture();   // draw GOONER! now, while the barrage flies, so it's ready in time
     const W = innerWidth, H = innerHeight;
     const layer = document.createElement("div");
     layer.className = "finale";
@@ -560,7 +567,7 @@
       d.animate(pts.map(p => ({
         transform: `translate(${p.x - size / 2}px, ${p.y - size / 2}px) rotate(${p.ang}deg) scale(1, ${1 + Math.sin(p.t * Math.PI) * 1.8})`,
         offset: p.t,
-      })), { duration: rand(240, 300), delay, easing: "cubic-bezier(.4,.1,.8,.6)", fill: "forwards" })
+      })), { duration: rand(240, 300), delay, easing: "cubic-bezier(.4,.1,.8,.6)", fill: "both" })
         .onfinish = () => {
           d.remove();
           bigSplat(layer, shot.x, shot.y, Math.max(W, H) * rand(0.32, 0.48));
@@ -573,12 +580,14 @@
     // and GOONER! is left behind
     function covered() {
       sfx.flood();
-      layer.animate([{ background: "rgba(255,255,255,0)" }, { background: "rgba(255,255,255,.35)" }, { background: "rgba(255,255,255,0)" }],
-        { duration: 300 });
+      const flash = document.createElement("div");
+      flash.className = "finale-flash";
+      layer.appendChild(flash);
+      flash.animate([{ opacity: 0 }, { opacity: 0.35 }, { opacity: 0 }], { duration: 300 });
       const clear = layer.animate([
         { opacity: 1, transform: "translateY(0)" },
         { opacity: 0, transform: "translateY(40px)" },
-      ], { duration: F_CLEAR_MS, delay: F_HOLD, easing: "ease-in", fill: "forwards" });
+      ], { duration: F_CLEAR_MS, delay: F_HOLD, easing: "ease-in", fill: "both" });
       clear.onfinish = () => layer.remove();
       setTimeout(goonerWord, F_HOLD + 150);
     }
@@ -589,35 +598,60 @@
     ], { duration: 320, delay: F_START + 500 });
   }
 
-  // "GOONER!" written diagonally in splashed white: lands with a splat, drips, holds, then melts away
-  function goonerWord() {
-    setTimeout(() => sfx.gooner(), 180);
-    if (!document.getElementById("splatter-filter")) {
-      // rough, splattery edges for the letters
-      document.body.insertAdjacentHTML("beforeend", `<svg id="splatter-filter" width="0" height="0" style="position:absolute">
-        <filter id="splatter"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="n"/>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/></filter></svg>`);
-    }
+  // "GOONER!" written diagonally in splashed white: lands with a splat, drips, holds, then melts away.
+  // The rough splattered letters used to be a live filter the browser redrew on every frame (slow on
+  // phones). Now the word is drawn ONCE into a picture before it's needed; the animation only moves it.
+  let goonerPic = null;
+  function makeGoonerPicture() {
     const W = innerWidth, H = innerHeight;
+    const fs = Math.min(W * 0.165, H * 0.12, 140);
+    const font = `"Arial Black", "Helvetica Neue", Impact, system-ui, sans-serif`;
+    let tw = fs * 4.6;
+    try {
+      const m = document.createElement("canvas").getContext("2d");
+      m.font = `900 ${fs}px ${font}`;
+      tw = m.measureText("GOONER!").width * 0.98;
+    } catch { /* keep the estimate */ }
+    const w = Math.ceil(tw + fs * 0.4), h = Math.ceil(fs * 1.3);
+    const base = h / 2 + fs * 0.36;
+    const fam = font.replace(/"/g, "'");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <filter id="s" x="-5%" y="-15%" width="110%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/></filter>
+      <g filter="url(#s)" font-family="${fam}" font-weight="900" font-size="${fs}" text-anchor="middle">
+        <text x="${w / 2}" y="${base + 3}" fill="#000" fill-opacity=".8">GOONER!</text>
+        <text x="${w / 2}" y="${base}" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round" paint-order="stroke">GOONER!</text>
+      </g></svg>`;
+    const img = new Image();
+    img.alt = "";
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    const ready = (img.decode ? img.decode() : Promise.resolve()).catch(() => {});
+    return { img, w, h, fs, base, ready };
+  }
+
+  function goonerWord() {
+    const pic = goonerPic || makeGoonerPicture();
+    goonerPic = null;
+    const W = innerWidth, H = innerHeight;
+    const { fs, w: ww, h: wh } = pic;
     const wrap = document.createElement("div");
     wrap.className = "gooner";
+    wrap.style.opacity = "0";                 // stays hidden until the picture is ready
     const word = document.createElement("div");
     word.className = "gooner-word";
-    word.textContent = "GOONER!";
+    Object.assign(word.style, { width: ww + "px", height: wh + "px" });
+    word.appendChild(pic.img);
     wrap.appendChild(word);
     document.body.appendChild(wrap);
 
     // splats sprinkled along the word and drips hanging off the letters
-    const fs = Math.min(W * 0.165, H * 0.12, 140);
-    word.style.fontSize = fs + "px";
-    const wr = word.getBoundingClientRect();
     for (let i = 0; i < 7; i++) {
       const sz = rand(fs * 0.35, fs * 0.7);
       const sp = document.createElement("div");
       sp.className = "gooner-splat";
-      sp.innerHTML = SPLAT_SVG;
       Object.assign(sp.style, { width: sz + "px", height: sz + "px",
-        left: (i / 6) * wr.width - sz / 2 + rand(-10, 10) + "px", top: rand(-sz * 0.3, wr.height - sz * 0.6) + "px",
+        left: (i / 6) * ww - sz / 2 + rand(-10, 10) + "px", top: rand(-sz * 0.3, wh - sz * 0.6) + "px",
         transform: `rotate(${rand(0, 360)}deg)` });
       word.appendChild(sp);
     }
@@ -626,67 +660,70 @@
       const dr = document.createElement("div");
       dr.className = "gooner-drip";
       const dw = rand(fs * 0.06, fs * 0.11);
-      Object.assign(dr.style, { width: dw + "px", height: dw * 1.4 + "px", left: rand(0.05, 0.95) * wr.width + "px", top: wr.height * 0.78 + "px" });
+      Object.assign(dr.style, { width: dw + "px", height: dw * 1.4 + "px", left: rand(0.08, 0.92) * ww + "px", top: pic.base - fs * 0.12 + "px" });
       word.appendChild(dr);
       drips.push(dr);
     }
 
-    // slam in at an angle, settle, hold, then slide down and melt away
-    wrap.animate([
-      { transform: "translate(-50%,-50%) rotate(-24deg) scale(2.2)", opacity: 0 },
-      { transform: "translate(-50%,-50%) rotate(-20deg) scale(.9)", opacity: 1, offset: 0.12 },
-      { transform: "translate(-50%,-50%) rotate(-23deg) scale(1.05)", opacity: 1, offset: 0.2 },
-      { transform: "translate(-50%,-50%) rotate(-22deg) scale(1)", opacity: 1, offset: 0.78 },
-      { transform: "translate(-50%,calc(-50% + 50px)) rotate(-22deg) scale(1.02)", opacity: 0 },
-    ], { duration: F_WORD_MS, easing: "ease-out", fill: "forwards" }).onfinish = () => { wrap.remove(); openStatsOnce(); };
-    drips.forEach(d => d.animate([
-      { transform: "scaleY(1)" }, { transform: `scaleY(${rand(3, 7)})` },
-    ], { duration: 1500, delay: rand(250, 600), easing: "ease-in", fill: "forwards" }));
-    // spray burst when it lands
-    for (let i = 0; i < 14; i++) {
-      const ds = rand(5, 11), a = rand(0, Math.PI * 2), dist = rand(W * 0.2, W * 0.5);
-      const p = blob("drop", W / 2 - ds / 2, H / 2 - ds / 2, ds, ds);
-      p.style.zIndex = 41;
-      p.animate([
-        { transform: "translate(0,0)", opacity: 1 },
-        { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist * 0.7 + 40}px)`, opacity: 0 },
-      ], { duration: rand(500, 800), delay: 230, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" }).onfinish = () => p.remove();
-    }
-    document.querySelector("main")?.animate([
-      { transform: "translate(0,0)" }, { transform: "translate(5px,-4px)" }, { transform: "translate(-4px,3px)" }, { transform: "translate(0,0)" },
-    ], { duration: 300, delay: 240 });
+    pic.ready.then(() => {
+      wrap.style.opacity = "";
+      setTimeout(() => sfx.gooner(), 180);
+      // slam in at an angle, settle, hold, then slide down and melt away
+      wrap.animate([
+        { transform: "translate(-50%,-50%) rotate(-24deg) scale(2.2)", opacity: 0 },
+        { transform: "translate(-50%,-50%) rotate(-20deg) scale(.9)", opacity: 1, offset: 0.12 },
+        { transform: "translate(-50%,-50%) rotate(-23deg) scale(1.05)", opacity: 1, offset: 0.2 },
+        { transform: "translate(-50%,-50%) rotate(-22deg) scale(1)", opacity: 1, offset: 0.78 },
+        { transform: "translate(-50%,calc(-50% + 50px)) rotate(-22deg) scale(1.02)", opacity: 0 },
+      ], { duration: F_WORD_MS, easing: "ease-out", fill: "both" }).onfinish = () => { wrap.remove(); openStatsOnce(); };
+      drips.forEach(d => d.animate([
+        { transform: "scaleY(1)" }, { transform: `scaleY(${rand(3, 7)})` },
+      ], { duration: 1500, delay: rand(250, 600), easing: "ease-in", fill: "both" }));
+      // spray burst when it lands
+      for (let i = 0; i < 10; i++) {
+        const ds = rand(5, 11), a = rand(0, Math.PI * 2), dist = rand(W * 0.2, W * 0.5);
+        const p = blob("drop", W / 2 - ds / 2, H / 2 - ds / 2, ds, ds);
+        p.style.zIndex = 41;
+        p.animate([
+          { transform: "translate(0,0)", opacity: 1 },
+          { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist * 0.7 + 40}px)`, opacity: 0 },
+        ], { duration: rand(500, 800), delay: 230, easing: "cubic-bezier(.2,.7,.4,1)", fill: "both" }).onfinish = () => p.remove();
+      }
+      document.querySelector("main")?.animate([
+        { transform: "translate(0,0)" }, { transform: "translate(5px,-4px)" }, { transform: "translate(-4px,3px)" }, { transform: "translate(0,0)" },
+      ], { duration: 300, delay: 240 });
+    });
   }
 
   function bigSplat(layer, x, y, size) {
     sfx.splat(true);
     const rot = rand(0, 360);
     const s = blob("splat", x - size / 2, y - size / 2, size, size);
-    s.innerHTML = SPLAT_SVG;
     layer.appendChild(s);
     s.animate([
       { transform: `rotate(${rot}deg) scale(.1)` },
       { transform: `rotate(${rot + 10}deg) scale(1.25, 1.1)`, offset: 0.35 },
       { transform: `rotate(${rot}deg) scale(1)` },
-    ], { duration: 320, easing: "ease-out", fill: "forwards" });
+    ], { duration: 320, easing: "ease-out", fill: "both" });
     // spray off each big hit
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       const ds = rand(6, 12), a = rand(0, Math.PI * 2), dist = size * rand(0.45, 0.8);
       const p = blob("drop", x - ds / 2, y - ds / 2, ds, ds);
       layer.appendChild(p);
       p.animate([
         { transform: "translate(0,0)", opacity: 1 },
         { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist + 30}px)`, opacity: 1 },
-      ], { duration: rand(300, 500), easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+      ], { duration: rand(300, 500), easing: "cubic-bezier(.2,.7,.4,1)", fill: "both" });
     }
-    // long drips sliding down the screen
-    for (let i = 0; i < 2; i++) {
+    // a long drip sliding down the screen
+    for (let i = 0; i < 1; i++) {
       const dw = rand(8, 14), dx = x + rand(-size * 0.25, size * 0.25);
       const drip = blob("drip", dx - dw / 2, y + size * 0.15, dw, 12);
       layer.appendChild(drip);
       drip.animate([
         { transform: "translateY(0) scaleY(1)" },
         { transform: `translateY(${rand(40, 120)}px) scaleY(${rand(4, 8)})` },
-      ], { duration: rand(1200, 1800), delay: rand(100, 300), easing: "ease-in", fill: "forwards" });
+      ], { duration: rand(1200, 1800), delay: rand(100, 300), easing: "ease-in", fill: "both" });
     }
   }
 
