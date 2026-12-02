@@ -122,6 +122,9 @@
     const len = DAILY.length;
     return DAILY[(((n - 1) % len) + len) % len];
   }
+  function dayDate(n) {               // the calendar date of Daily #n
+    return new Date(EPOCH.getFullYear(), EPOCH.getMonth(), EPOCH.getDate() + n - 1);
+  }
 
   // ---------- storage ----------
   function load() {
@@ -132,6 +135,13 @@
   }
   const store = load();
   store.games = store.games || {};
+  store.archive = store.archive || {};   // day number -> game, for past daily puzzles
+  // A finished or started daily from an earlier day moves into the archive,
+  // so the Archive shows how you did on it.
+  {
+    const d = store.games.daily;
+    if (d && d.day < todayNumber() && !store.archive[d.day]) store.archive[d.day] = { ...d, mode: "archive" };
+  }
   store.stats = store.stats || {
     played: 0, won: 0, streak: 0, maxStreak: 0, lastDay: null,
     dist: { under: 0, par: 0, p1: 0, p2: 0, p3: 0, lost: 0 },
@@ -267,10 +277,10 @@
   let buffer = "";
   let busy = false;
 
-  function newGame(m) {
-    const day = todayNumber();
+  function newGame(m, pastDay) {
+    const day = m === "archive" ? pastDay : todayNumber();
     let start, target;
-    if (m === "daily") { start = dailyWord(day); target = MOON; }
+    if (m === "daily" || m === "archive") { start = dailyWord(day); target = MOON; }
     else if (m === "reverse") { start = MOON; target = dailyWord(day); }
     else {
       start = DAILY[Math.floor(Math.random() * DAILY.length)];
@@ -278,6 +288,27 @@
     }
     return { mode: m, day, start, target, par: parFrom(start, target),
              path: [start], status: "playing", hints: 0 };
+  }
+
+  function puzzleLabel(g) {
+    return g.mode === "daily" ? `Daily #${g.day}`
+      : g.mode === "archive" ? `Archive #${g.day}`
+      : g.mode === "reverse" ? `Reverse #${g.day}` : "Unlimited";
+  }
+  function shortDate(n) {
+    return dayDate(n).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+
+  // Play a past daily puzzle. It is saved on its own and never touches the streak.
+  function openArchiveGame(day) {
+    if (day >= todayNumber()) { mode = "daily"; game = getGame("daily"); }
+    else {
+      mode = "archive";
+      if (!store.archive[day]) { store.archive[day] = newGame("archive", day); save(); }
+      game = store.archive[day];
+    }
+    buffer = ""; toast(""); closeModals(); render();
+    if (game.status === "won") toast("Solved! ⭐", "good", 0);
   }
 
   function getGame(m) {
@@ -353,9 +384,8 @@
     }
 
     // meta + controls
-    const label = game.mode === "daily" ? `Daily #${game.day}`
-      : game.mode === "reverse" ? `Reverse #${game.day}` : "Unlimited";
-    $("puzzle-label").textContent = label;
+    $("puzzle-label").textContent = game.mode === "archive"
+      ? `${puzzleLabel(game)} · ${shortDate(game.day)}` : puzzleLabel(game);
     $("par").textContent = game.par ?? "–";
     $("steps").textContent = p.length - 1;
     $("tagline").innerHTML = game.mode === "reverse"
@@ -363,7 +393,8 @@
       : `Get to <b>GOON</b> in as few steps as possible.`;
 
     const playing = game.status === "playing";
-    $("btn-next").classList.toggle("hidden", playing || game.mode !== "unlimited");
+    $("btn-next").classList.toggle("hidden", playing || (game.mode !== "unlimited" && game.mode !== "archive"));
+    $("btn-next").textContent = game.mode === "archive" ? "More past puzzles →" : "Next puzzle →";
 
     document.querySelectorAll(".modes button").forEach(b =>
       b.classList.toggle("active", b.dataset.mode === mode));
@@ -680,13 +711,13 @@
   // broken keyboard. Now they say what's going on, and Enter starts the next Unlimited puzzle.
   let lastDoneHint = 0;
   function pressWhenDone(k) {
-    if (game.mode === "unlimited" && k === "enter") return $("btn-next").click();
+    if ((game.mode === "unlimited" || game.mode === "archive") && k === "enter") return $("btn-next").click();
     const now = performance.now();
     if (now - lastDoneHint < 1500) return;
     lastDoneHint = now;
-    toast(game.mode === "unlimited"
-      ? "Solved! Press Enter for the next puzzle"
-      : "Today’s puzzle is done. Try Unlimited, or come back tomorrow", "good", 2600);
+    toast(game.mode === "unlimited" ? "Solved! Press Enter for the next puzzle"
+      : game.mode === "archive" ? "Done! Press Enter for more past puzzles"
+      : "Today’s puzzle is done. Try Unlimited or the Archive, or come back tomorrow", "good", 2600);
   }
 
   function press(k) {
@@ -725,7 +756,7 @@
 
   function finish(won) {
     game.status = won ? "won" : "lost";
-    if (game.mode === "daily") recordDaily(won);
+    if (game.mode === "daily") { recordDaily(won); store.archive[game.day] = { ...game, mode: "archive" }; }
     save();
     render(true);
     if (won) {
@@ -764,11 +795,13 @@
 
   // ---------- actions ----------
   $("btn-next").onclick = () => {
+    if (game.mode === "archive") return openArchive();
     store.games.unlimited = newGame("unlimited"); save();
     game = store.games.unlimited; buffer = ""; toast(""); render();
   };
 
   document.querySelectorAll(".modes button").forEach(b => b.onclick = () => {
+    if (b.dataset.mode === "archive") return openArchive();
     mode = b.dataset.mode; game = getGame(mode); buffer = ""; toast(""); render();
     if (game.status === "won") toast("Solved! ⭐", "good", 0);
   });
@@ -816,6 +849,31 @@
   if (soundBtn) soundBtn.onclick = () => { sfx.setMuted(!sfx.isMuted()); showSound(); if (!sfx.isMuted()) sfx.hint(); };
   showSound();
 
+  // ---------- archive ----------
+  function openArchive() {
+    const list = $("archive-list");
+    list.innerHTML = "";
+    const today = todayNumber();
+    for (let n = today; n >= 1; n--) {
+      const g = n === today ? store.games.daily : store.archive[n];
+      const fresh = g && g.day === n;
+      let status = "Play", cls = "";
+      if (fresh && g.status === "won") {
+        const d = g.path.length - 1 - g.par;
+        status = d < 0 ? "Under par 🌠" : d === 0 ? "On par ⭐" : `+${d}`;
+        cls = "won";
+      } else if (fresh && g.status === "lost") { status = "Gave up"; cls = "lost"; }
+      else if (fresh && g.path.length > 1) { status = "In progress"; cls = "going"; }
+      const b = document.createElement("button");
+      b.className = "arc-item " + cls + (game.mode !== "unlimited" && game.day === n ? " current" : "");
+      b.innerHTML = `<span class="arc-num">#${n}</span><span class="arc-date">${n === today ? "Today" : shortDate(n)}</span><span class="arc-status">${status}</span>`;
+      b.onclick = () => openArchiveGame(n);
+      list.appendChild(b);
+    }
+    $("modal-archive").classList.remove("hidden");
+    track("open-archive");
+  }
+
   function currentStreak() {
     const s = store.stats;
     return s.lastDay != null && s.lastDay >= todayNumber() - 1 ? s.streak : 0;
@@ -847,8 +905,7 @@
   // (Share results still copies the spoiler-free emoji version below.)
   function renderResultCard(box) {
     const steps = game.path.length - 1;
-    const label = game.mode === "daily" ? `Daily #${game.day}`
-      : game.mode === "reverse" ? `Reverse #${game.day}` : "Unlimited";
+    const label = puzzleLabel(game);
     const verdict = steps < game.par ? "Under par 🌠" : steps === game.par ? "On par ⭐"
       : `${steps - game.par} over par`;
     const el = (tag, cls, text) => {
@@ -877,6 +934,7 @@
 
   function shareText(withLink = true) {
     const label = game.mode === "daily" ? `Goonle #${game.day}`
+      : game.mode === "archive" ? `Goonle #${game.day} (archive)`
       : game.mode === "reverse" ? `Goonle Reverse #${game.day}` : "Goonle Unlimited";
     const steps = game.path.length - 1;
     const badge = steps < game.par ? " 🌠" : steps === game.par ? " ⭐" : "";

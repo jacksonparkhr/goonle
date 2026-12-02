@@ -6,7 +6,7 @@
 <title>Goonle</title>
 <meta name="description" content="Goonle — the daily word ladder to GOON. Change one letter at a time and reach GOON in as few steps as possible.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-<link rel="stylesheet" href="style.css?v=20261201d">
+<link rel="stylesheet" href="style.css?v=20261202a">
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
@@ -41,6 +41,7 @@
 <nav class="modes" role="tablist">
   <button data-mode="daily" class="active" role="tab">Daily</button>
   <button data-mode="unlimited" role="tab">Unlimited</button>
+  <button data-mode="archive" role="tab">Archive</button>
 </nav>
 
 <main>
@@ -85,7 +86,8 @@
     <p>Letters that already match <b>GOON</b> light up.</p>
     <p><b>Modes</b><br>
       <b>Daily</b> – one shared start word per day, resets at midnight.<br>
-      <b>Unlimited</b> – random start words, play as many as you like.</p>
+      <b>Unlimited</b> – random start words, play as many as you like.<br>
+      <b>Archive</b> – play any past daily puzzle you missed. These don’t count toward your streak.</p>
   </div>
 </div>
 
@@ -111,8 +113,18 @@
   </div>
 </div>
 
-<script src="words.js?v=20261201d"></script>
-<script src="game.js?v=20261201d"></script>
+<!-- Archive modal -->
+<div class="modal hidden" id="modal-archive" role="dialog" aria-modal="true" aria-labelledby="archive-title">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <h2 id="archive-title">Archive</h2>
+    <p class="arc-note">Missed a day? Play any past puzzle. Archive games don’t change your streak.</p>
+    <div class="arc-list" id="archive-list"></div>
+  </div>
+</div>
+
+<script src="words.js?v=20261202a"></script>
+<script src="game.js?v=20261202a"></script>
 <script data-goatcounter="https://jts311.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

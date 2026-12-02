@@ -260,3 +260,20 @@ main {
 header { display: grid; grid-template-columns: 1fr auto 1fr; }
 header > #btn-help { justify-self: start; }
 header > .head-right { justify-self: end; }
+
+/* Archive */
+.arc-note { margin: 0 0 9.6px; }
+.arc-list { display: flex; flex-direction: column; gap: 5px; max-height: 55vh; overflow-y: auto; }
+.arc-item {
+  display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px;
+  padding: 8px 11px; border-radius: 8px; cursor: pointer; text-align: left;
+  background: var(--panel); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 12.8px;
+}
+.arc-item:hover { background: var(--panel-strong); }
+.arc-item.current { border-color: var(--gold); }
+.arc-num { font-weight: 800; color: var(--gold); }
+.arc-date { color: var(--muted); }
+.arc-status { font-weight: 700; font-size: 11.2px; padding: 2.4px 8px; border-radius: 99px; border: 1px solid var(--border); }
+.arc-item.won .arc-status { background: var(--gold); color: var(--gold-text); border-color: var(--gold); }
+.arc-item.lost .arc-status { color: var(--bad); border-color: var(--bad); }
+.arc-item.going .arc-status { color: var(--gold); border-color: var(--gold-deep); }
