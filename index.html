@@ -6,7 +6,7 @@
 <title>Goonle</title>
 <meta name="description" content="Goonle — the daily word ladder to GOON. Change one letter at a time and reach GOON in as few steps as possible.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-<link rel="stylesheet" href="style.css?v=20261213a">
+<link rel="stylesheet" href="style.css?v=20261213b">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4390175891312179"
      crossorigin="anonymous"></script>
 </head>
@@ -146,7 +146,7 @@
     </div>
     <p class="countdown" id="countdown"></p>
     <a class="contest-banner" href="contest.html">🎬 Win $100: make a Goonle video <span>→</span></a>
-    <div class="ad-slot" id="ad-stats" style="margin-top:12px"></div>
+    <div class="ad-slot" id="ad-stats"></div>
   </div>
 </div>
 
@@ -170,7 +170,6 @@
     </div>
     <p class="lb-me" id="lb-me"></p>
     <ol class="lb-list" id="lb-list"></ol>
-    <p class="lb-note">Every ladder is checked by the server, so scores can’t be faked.</p>
     <a class="contest-banner" href="contest.html">🎬 Win $100: make a Goonle video <span>→</span></a>
   </div>
 </div>
@@ -185,10 +184,13 @@
   </div>
 </div>
 
-<script src="words.js?v=20261213a"></script>
-<script src="game.js?v=20261213a"></script>
+<script src="words.js?v=20261213b"></script>
+<script src="game.js?v=20261213b"></script>
 <style>
   ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+  /* ad boxes stay closed until Google actually delivers an ad, so nothing jumps open and shut */
+  .ad-slot { height: 0; overflow: hidden; }
+  .ad-slot:has(ins[data-ad-status="filled"]) { height: auto; margin-top: 12px; }
   /* side ads: 300x600 on big screens, 160x600 on medium ones, hidden on phones and short windows */
   .rail { display: none; position: fixed; top: 50%; transform: translateY(-50%); z-index: 1; overflow: hidden; }
   .rail-ad { display: block; }
@@ -204,7 +206,8 @@
   /* phone banner: 320x50 above the keyboard; folds away if Google has no ad to show */
   .phone-ad { display: none; }
   @media (max-width: 799px) {
-    .phone-ad { display: flex; justify-content: center; flex: none; height: 50px; margin: 2px auto 3px; overflow: hidden; }
+    .phone-ad { display: flex; justify-content: center; flex: none; height: 0; margin: 0 auto; overflow: hidden; }
+    .phone-ad:has(ins[data-ad-status="filled"]) { height: 50px; margin: 2px auto 3px; }
     .phone-ad-unit { display: block; width: 320px; height: 50px; }
     .phone-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
   }
