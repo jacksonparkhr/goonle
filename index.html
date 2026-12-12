@@ -68,6 +68,19 @@
 
 <div class="keyboard" id="keyboard"></div>
 
+<!-- Side ads: only on wide screens, beside the game column -->
+<aside class="rail rail-left" aria-label="Advertisement">
+  <ins class="adsbygoogle rail-ad"
+       data-ad-client="ca-pub-4390175891312179"
+       data-ad-slot="8134355788"></ins>
+</aside>
+<aside class="rail rail-right" aria-label="Advertisement">
+  <ins class="adsbygoogle rail-ad"
+       data-ad-client="ca-pub-4390175891312179"
+       data-ad-slot="3263951296"></ins>
+</aside>
+
+
 <!-- Help modal -->
 <div class="modal hidden" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="card">
@@ -137,7 +150,21 @@
 
 <script src="words.js?v=20261202b"></script>
 <script src="game.js?v=20261202b"></script>
-<style>ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}</style>
+<style>
+  ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+  /* side ads: 300x600 on big screens, 160x600 on medium ones, hidden on phones and short windows */
+  .rail { display: none; position: fixed; top: 50%; transform: translateY(-50%); z-index: 1; overflow: hidden; }
+  .rail-ad { display: block; }
+  @media (min-width: 800px) and (min-height: 640px) {
+    .rail { display: block; }
+    .rail, .rail-ad { width: 160px; height: 600px; }
+    .rail-left { right: calc(50% + 208px + 24px); }
+    .rail-right { left: calc(50% + 208px + 24px); }
+  }
+  @media (min-width: 1100px) and (min-height: 640px) {
+    .rail, .rail-ad { width: 300px; height: 600px; }
+  }
+</style>
 <script>
   // Load the Statistics ad the first time that window opens (an ad in a hidden window can't size itself).
   (function () {
@@ -148,6 +175,19 @@
       try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
     }
     new MutationObserver(go).observe(m, { attributes: true, attributeFilter: ["class"] });
+    go();
+  })();
+  // Side ads load only once the window is wide enough to show them.
+  (function () {
+    var mq = matchMedia("(min-width: 800px) and (min-height: 640px)"), done = false;
+    function go() {
+      if (done || !mq.matches) return;
+      done = true;
+      document.querySelectorAll(".rail-ad").forEach(function () {
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      });
+    }
+    if (mq.addEventListener) mq.addEventListener("change", go); else mq.addListener(go);
     go();
   })();
 </script>
