@@ -315,3 +315,6 @@ header > .head-right { justify-self: end; }
 .rank-all li { display: flex; justify-content: space-between; padding: 3px 8px; border-radius: 5px; }
 .rank-all li.got { color: #cfcfcf; }
 .rank-all li.now { background: var(--gold); color: var(--gold-text); font-weight: 700; }
+.rank-tier { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+@media (max-width: 359px) { #rank-chip-name { display: none; } }

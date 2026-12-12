@@ -149,12 +149,17 @@
 
   // ---------- points & ranks ----------
   // Every solved puzzle earns points once (saved on the game as g.pts). Points stack up into ranks.
+  // [points needed, name, emoji]. A daily player who usually hits par makes ~150-250 a day:
+  // Wood in a day or two, Gold in ~6 weeks, Diamond in ~4 months, Goon God in most of a year.
   const RANKS = [
-    [0, "Rookie"], [150, "Goon Cadet"], [500, "Gooner"], [1200, "Seasoned Gooner"],
-    [2500, "Goon Captain"], [4500, "Master Gooner"], [7500, "Goon Lord"],
-    [12000, "Goon Emperor"], [20000, "Goon God"],
+    [0, "The Innocent", "🔩", "Iron"], [300, "Grass Toucher", "🌱", "Grass"],
+    [800, "Bronze Beater", "🥉", "Bronze"], [1600, "Silver Stroker", "🥈", "Silver"],
+    [3000, "Golden Gooner", "🥇", "Gold"], [5000, "Emerald Edger", "💚", "Emerald"],
+    [9000, "Ruby Rubber", "♦️", "Ruby"], [15000, "Platinum Pumper", "💿", "Platinum"],
+    [25000, "Diamond Drooler", "💎", "Diamond"], [50000, "The Goonfather", "👑", "Goonfather"],
   ];
-  const MODE_BASE = { daily: 100, archive: 50, reverse: 50, unlimited: 30 };
+  const MODE_BASE = { daily: 100, archive: 50, reverse: 50, unlimited: 20 };
+  const UNLIMITED_PER_DAY = 5;   // only the first 5 Unlimited solves each day earn points
   function scoreGame(g, streak = 0) {
     const d = g.path.length - 1 - g.par;
     const parBonus = d < 0 ? 60 : d === 0 ? 40 : d === 1 ? 15 : d === 2 ? 5 : 0;
@@ -171,7 +176,7 @@
     const i = rankIndex(pts);
     const next = RANKS[i + 1];
     const from = RANKS[i][0];
-    return { i, name: RANKS[i][1], pts, next: next && next[1], need: next ? next[0] - pts : 0,
+    return { i, name: RANKS[i][1], emoji: RANKS[i][2], tier: RANKS[i][3], pts, next: next && `${next[2]} ${next[1]}`, need: next ? next[0] - pts : 0,
              progress: next ? (pts - from) / (next[0] - from) : 1 };
   }
   // First run with points: give credit for puzzles already solved before ranks existed.
@@ -839,7 +844,13 @@
     lastAward = null;
     if (won && game.pts == null) {
       const before = rankIndex(store.points);
-      const award = scoreGame(game, store.stats.streak);
+      let award = scoreGame(game, store.stats.streak);
+      if (game.mode === "unlimited") {
+        const today = todayNumber();
+        if (!store.unl || store.unl.day !== today) store.unl = { day: today, n: 0 };
+        if (store.unl.n >= UNLIMITED_PER_DAY) award = { base: 0, parBonus: 0, streakBonus: 0, total: 0, capped: true };
+        else store.unl.n++;
+      }
       game.pts = award.total;
       store.points += award.total;
       lastAward = { ...award, game, rankUp: rankIndex(store.points) > before };
@@ -857,7 +868,7 @@
       const msg = d < 0 ? "Shortcut through the stars! Under par! 🌠"
         : d === 0 ? "Right on par — perfect landing! ⭐"
         : d === 1 ? "Touchdown! One over par. 🚀" : `Made it! ${d} over par. 🚀`;
-      toast(lastAward ? `${msg} +${lastAward.total} pts` : msg, "good", 0);
+      toast(!lastAward ? msg : lastAward.capped ? `${msg} (Unlimited points maxed today)` : `${msg} +${lastAward.total} pts`, "good", 0);
       if (lastAward?.rankUp) track("rank-up");
       if (!finaleRuns()) setTimeout(openStats, 1400);   // otherwise the finale opens the stats when it ends
     } else {
@@ -970,16 +981,18 @@
   }
 
   function renderRankChip() {
-    $("rank-chip-name").textContent = rankInfo().name;
+    const r = rankInfo();
+    $("rank-chip-emoji").textContent = r.emoji;
+    $("rank-chip-name").textContent = r.name;
   }
   $("rank-chip").onclick = openStats;
 
   function renderRankCard() {
     const r = rankInfo();
-    $("rank-name").textContent = r.name;
+    $("rank-name").innerHTML = `${r.emoji} ${r.name}`;
     $("rank-pts").textContent = r.pts.toLocaleString();
     $("rank-next").textContent = r.next
-      ? `${r.need.toLocaleString()} pts to ${r.next}` : "Top rank reached. You are the Goon God. 👑";
+      ? `${r.need.toLocaleString()} pts to ${r.next}` : "Top rank reached. You are The Goonfather. 👑";
     const aw = lastAward && lastAward.game === game ? lastAward : null;
     const fill = $("rank-fill");
     fill.style.transition = "none";
@@ -1000,11 +1013,13 @@
       const parts = [`${aw.base} solve`];
       if (aw.parBonus) parts.push(`${aw.parBonus} par bonus`);
       if (aw.streakBonus) parts.push(`${aw.streakBonus} streak`);
-      award.innerHTML = `<b>+${aw.total} pts</b> <span>${parts.join(" + ")}</span>`;
+      award.innerHTML = aw.capped
+        ? `<b>+0 pts</b> <span>Unlimited points are maxed for today (${UNLIMITED_PER_DAY} a day). Daily and Archive still count!</span>`
+        : `<b>+${aw.total} pts</b> <span>${parts.join(" + ")}</span>`;
     }
     $("rank-card").classList.toggle("up", !!(aw && aw.rankUp));
-    $("rank-list").innerHTML = RANKS.map(([at, name], i) =>
-      `<li class="${i < r.i ? "got" : i === r.i ? "now" : ""}"><span>${name}</span><span>${at.toLocaleString()}</span></li>`
+    $("rank-list").innerHTML = RANKS.map(([at, name, emoji, tier], i) =>
+      `<li class="${i < r.i ? "got" : i === r.i ? "now" : ""}"><span>${emoji} ${name}</span><span>${at.toLocaleString()}</span></li>`
     ).join("");
   }
 
@@ -1072,7 +1087,7 @@
     // one row per step you played (the start word isn't yours, so it's left out)
     const grid = game.path.slice(1).map(w =>
       [...w].map((c, j) => c === game.target[j] ? "🟨" : "⬛").join("")).join("\n");
-    const rank = `🏅 ${rankInfo().name} · ${store.points.toLocaleString()} pts`;
+    const rank = `${rankInfo().emoji} ${rankInfo().name} · ${store.points.toLocaleString()} pts`;
     return `${label}\n${head}\n\n${grid}\n${rank}${withLink ? "\n\n" + SHARE_URL : ""}`;
   }
 
@@ -1087,7 +1102,7 @@
   }
   $("btn-share").onclick = () => { track("share-results"); copy(shareText()); };
   $("btn-share-streak").onclick = () => track("share-streak") ||
-    copy(`I'm on a ${currentStreak()}-day Goonle streak (best ${store.stats.maxStreak}), rank ${rankInfo().name}! Can you reach GOON?\n${SHARE_URL}`);
+    copy(`I'm on a ${currentStreak()}-day Goonle streak (best ${store.stats.maxStreak}), rank ${rankInfo().emoji} ${rankInfo().name}! Can you reach GOON?\n${SHARE_URL}`);
 
   function updateCountdown() {
     const now = new Date();
