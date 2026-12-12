@@ -19,6 +19,24 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "How to Play Goonle",
+  "url": "https://goonle.fun/how-to-play.html",
+  "primaryImageOfPage": "https://goonle.fun/img/goonle-solved-puzzle-bite-to-goon.png",
+  "image": [
+    "https://goonle.fun/img/goonle-solved-puzzle-bite-to-goon.png",
+    "https://goonle.fun/img/goonle-daily-word-ladder-game.png",
+    "https://goonle.fun/img/goonle-rank-up-statistics.png",
+    "https://goonle.fun/img/goonle-word-ladder-game-desktop.png",
+    "https://goonle.fun/img/goonle-word-ladder-wolf-to-goon.png",
+    "https://goonle.fun/img/goonle-ranks-list.png",
+    "https://goonle.fun/img/goonle-how-to-play-rules.png"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "What is Goonle?",
@@ -62,6 +80,12 @@
   details { border-bottom: 1px solid #3a3a3c; padding: 10px 0; }
   summary { cursor: pointer; font-weight: 700; color: #f2f2f2; }
   details p { margin: 8px 0 0; }
+  figure { margin: 14px 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #3a3a3c; }
+  figcaption { font-size: 13px; color: #a8a8a8; margin-top: 6px; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .shots figure { margin: 0; }
+  @media (max-width: 520px) { .shots { grid-template-columns: repeat(2, 1fr); } }
 </style>
 </head>
 <body>
@@ -70,6 +94,14 @@
   <h1>How to play Goon<span>le</span></h1>
   <p class="lead">Goonle is a free daily word ladder. Start from a four-letter word and change one letter at a time until you reach <b>GOON</b>, in as few steps as you can.</p>
   <a class="play" href="./">Play today’s puzzle →</a>
+
+  <h2>Goonle screenshots</h2>
+  <div class="shots">
+    <figure><img src="img/goonle-daily-word-ladder-game.png" width="780" height="1688" loading="lazy" alt="Goonle daily word ladder game on a phone: changing BITE one letter at a time toward GOON"><figcaption>Playing the Daily puzzle</figcaption></figure>
+    <figure><img src="img/goonle-solved-puzzle-bite-to-goon.png" width="780" height="1688" loading="lazy" alt="Solved Goonle puzzle: BITE, BITS, BOTS, BOOS, BOON, GOON in 5 steps, right on par"><figcaption>Solved: BITE to GOON on par</figcaption></figure>
+    <figure><img src="img/goonle-rank-up-statistics.png" width="780" height="1688" loading="lazy" alt="Goonle statistics screen showing a rank up to Golden Gooner, points, streak and results vs par"><figcaption>Rank up, points and streak</figcaption></figure>
+  </div>
+  <figure><img src="img/goonle-word-ladder-game-desktop.png" width="1600" height="1000" loading="lazy" alt="Goonle word ladder game on a computer browser with the on-screen keyboard"><figcaption>Goonle on a computer: free in any browser, nothing to download</figcaption></figure>
 
   <h2>The rules</h2>
   <ol>
@@ -85,6 +117,9 @@
     <div class="row"><span class="t c">G</span><span class="t c">O</span><span class="t c">O</span><span class="t c">N</span></div>
   </div>
   <p>That’s 3 steps: WOLF → GOLF → GOOF → GOON.</p>
+  <figure><img src="img/goonle-word-ladder-wolf-to-goon.png" width="1200" height="630" loading="lazy" alt="Goonle word ladder example: WOLF to GOLF to GOOF to GOON"><figcaption>A Goonle word ladder from WOLF to GOON</figcaption></figure>
+
+  <figure style="max-width:320px"><img src="img/goonle-how-to-play-rules.png" width="780" height="1688" loading="lazy" alt="Goonle how to play rules screen: change one letter per step, every step a real word, reach GOON"><figcaption>The in-game How to play screen</figcaption></figure>
 
   <h2>What is par?</h2>
   <p><b>Par</b> is the shortest path we know from the start word to GOON. Hit par and you’ve found a great ladder. Finishing one or two over par is still a solid result, and it still earns points.</p>
@@ -124,6 +159,8 @@
     <tr><td>💎 Diamond Drooler</td><td>25,000</td></tr>
     <tr><td>👑 The Goonfather</td><td>50,000</td></tr>
   </table>
+
+  <figure><img src="img/goonle-ranks-list.png" width="1200" height="1200" loading="lazy" alt="All 10 Goonle ranks from The Innocent to The Goonfather with the points needed for each"><figcaption>All 10 Goonle ranks</figcaption></figure>
 
   <h2>The leaderboard</h2>
   <p>Tap 🏆 in the game to see two boards. <b>Today</b> ranks everyone who solved today’s Daily by fewest steps, then fastest time. <b>All-time</b> ranks total points. Pick a name the first time you open it.</p>

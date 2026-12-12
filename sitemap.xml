@@ -1,7 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://goonle.fun/</loc><lastmod>2026-12-12</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://goonle.fun/how-to-play.html</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://goonle.fun/</loc><lastmod>2026-12-12</lastmod><changefreq>daily</changefreq><priority>1.0</priority>
+    <image:image><image:loc>https://goonle.fun/og.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-logo.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-daily-word-ladder-game.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-word-ladder-game-desktop.png</image:loc></image:image>
+  </url>
+  <url><loc>https://goonle.fun/how-to-play.html</loc><lastmod>2026-12-12</lastmod><changefreq>monthly</changefreq><priority>0.8</priority>
+    <image:image><image:loc>https://goonle.fun/img/goonle-solved-puzzle-bite-to-goon.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-daily-word-ladder-game.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-rank-up-statistics.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-word-ladder-game-desktop.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-word-ladder-wolf-to-goon.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-ranks-list.png</image:loc></image:image>
+    <image:image><image:loc>https://goonle.fun/img/goonle-how-to-play-rules.png</image:loc></image:image>
+  </url>
   <url><loc>https://goonle.fun/contest.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://goonle.fun/privacy.html</loc><lastmod>2026-12-12</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
 </urlset>
