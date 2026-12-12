@@ -64,6 +64,23 @@ header {
   font-size: 14.4px; font-weight: 700; cursor: pointer;
 }
 .icon-btn:hover { background: var(--panel-strong); }
+.icon-btn svg { display: block; margin: auto; }
+
+/* settings menu */
+.menu-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px;
+  background: var(--panel); border: 1px solid #3c3c3c; border-radius: 8px;
+  color: var(--text); font: inherit; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
+}
+.menu-item:hover { background: var(--panel-strong); }
+.mi-ico { width: 22px; text-align: center; flex: none; }
+.mi-text { flex: 1; }
+.mi-text b { color: var(--gold); }
+.mi-go { color: var(--muted); font-size: 16px; }
+.mi-val { color: var(--gold); font-weight: 700; font-size: 13px; }
+.menu-foot { text-align: center; font-size: 11px !important; margin: 14px 0 0; }
+.menu-foot a { color: var(--muted); }
 
 .modes {
   display: flex; gap: 4.8px; justify-content: center; padding: 6.4px 12.8px;

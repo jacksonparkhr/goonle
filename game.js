@@ -940,10 +940,14 @@
   document.querySelectorAll(".modal").forEach(m => {
     m.addEventListener("click", e => { if (e.target === m || e.target.hasAttribute("data-close")) closeModals(); });
   });
-  $("btn-help").onclick = () => $("modal-help").classList.remove("hidden");
+  $("btn-settings").onclick = () => { showSound(); $("modal-settings").classList.remove("hidden"); };
+  $("set-help").onclick = () => { closeModals(); $("modal-help").classList.remove("hidden"); };
+  $("set-sound").onclick = () => { sfx.setMuted(!sfx.isMuted()); showSound(); if (!sfx.isMuted()) sfx.hint(); };
   $("btn-stats").onclick = openStats;
   const soundBtn = $("btn-sound");
   function showSound() {
+    $("set-sound-val").textContent = sfx.isMuted() ? "Off" : "On";
+    $("set-sound-ico").textContent = sfx.isMuted() ? "🔇" : "🔊";
     if (!soundBtn) return;
     soundBtn.textContent = sfx.isMuted() ? "🔇" : "🔊";
     soundBtn.setAttribute("aria-label", sfx.isMuted() ? "Turn sound on" : "Turn sound off");

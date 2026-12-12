@@ -58,7 +58,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=20261213d">
+<link rel="stylesheet" href="style.css?v=20261213e">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4390175891312179"
      crossorigin="anonymous"></script>
 </head>
@@ -67,7 +67,7 @@
 
 <header>
   <div class="head-left">
-    <button class="icon-btn" id="btn-help" aria-label="How to play">?</button>
+    <button class="icon-btn" id="btn-settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.7 7.7 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     <button class="icon-btn hidden" id="btn-board" aria-label="Leaderboard">🏆</button>
   </div>
   <div class="brand">
@@ -131,6 +131,22 @@
 <aside class="rail rail-left" id="ad-left" aria-label="Advertisement"></aside>
 <aside class="rail rail-right" id="ad-right" aria-label="Advertisement"></aside>
 
+
+<!-- Settings modal -->
+<div class="modal hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <h2 id="settings-title">Settings</h2>
+    <div class="menu-list">
+      <button class="menu-item" id="set-help"><span class="mi-ico">❓</span><span class="mi-text">How to play</span><span class="mi-go">›</span></button>
+      <a class="menu-item" href="how-to-play.html"><span class="mi-ico">📖</span><span class="mi-text">Full guide, tips &amp; FAQ</span><span class="mi-go">›</span></a>
+      <button class="menu-item" id="set-sound"><span class="mi-ico" id="set-sound-ico">🔊</span><span class="mi-text">Sound</span><span class="mi-val" id="set-sound-val">On</span></button>
+      <a class="menu-item" href="https://www.instagram.com/goonle.fun/" target="_blank" rel="noopener"><span class="mi-ico">📸</span><span class="mi-text">Follow <b>@goonle.fun</b> on Instagram</span><span class="mi-go">↗</span></a>
+      <a class="menu-item" href="contest.html"><span class="mi-ico">🎬</span><span class="mi-text">Win $100: video contest</span><span class="mi-go">›</span></a>
+    </div>
+    <p class="menu-foot"><a href="privacy.html">Privacy Policy</a></p>
+  </div>
+</div>
 
 <!-- Help modal -->
 <div class="modal hidden" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -237,8 +253,8 @@
   </div>
 </div>
 
-<script src="words.js?v=20261213d"></script>
-<script src="game.js?v=20261213d"></script>
+<script src="words.js?v=20261213e"></script>
+<script src="game.js?v=20261213e"></script>
 <style>
   ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   /* ad boxes stay closed until Google actually delivers an ad, so nothing jumps open and shut */
