@@ -809,7 +809,7 @@
     if (game.status !== "playing") return pressWhenDone(k);
     if (k === "enter") return submit();
     if (k === "back") { if (buffer) sfx.back(); buffer = buffer.slice(0, -1); return render(); }
-    if (/^[a-z]$/.test(k) && buffer.length < 4) { buffer += k; sfx.key(); render(); }
+    if (/^[a-z]$/.test(k) && buffer.length < 4) { buffer += k; sfx.key(); render(); lb.started(game); }
   }
 
   function submit() {
@@ -856,6 +856,7 @@
       lastAward = { ...award, game, rankUp: rankIndex(store.points) > before };
     }
     if (game.mode === "daily") store.archive[game.day] = { ...game, mode: "archive" };
+    if (won) lb.queue(game);
     save();
     renderRankChip();
     render(true);
@@ -1114,6 +1115,138 @@
   setInterval(() => {
     if (!$("modal-stats").classList.contains("hidden")) updateCountdown();
   }, 1000);
+
+
+  // ---------- online leaderboard ----------
+  // A small server (Cloudflare Worker) re-checks every ladder and keeps the real scores,
+  // so the boards can't be faked by editing this page. Points shown on the boards come from
+  // the server; your rank chip still uses the points saved on this device.
+  const lb = (() => {
+    const API = window.GOONLE_API ?? "https://goonle-api.goonle.workers.dev";   // the leaderboard server; "" hides the leaderboard
+    const on = !!API;
+    if (!store.token) {
+      const b = new Uint8Array(24); crypto.getRandomValues(b);
+      store.token = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    store.lb = store.lb || { pending: [], started: null, synced: false, nick: null };
+    const L = store.lb;
+    const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+    async function call(path, body) {
+      const r = await fetch(API + path, body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: store.token, ...body }) }
+        : undefined);
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, ...j };
+    }
+
+    let flushing = false;
+    async function flush() {
+      if (!on || flushing) return;
+      flushing = true;
+      try {
+        while (L.pending.length) {
+          let r;
+          try { r = await call("/api/solve", L.pending[0]); } catch { break; }   // offline: try again later
+          if (r.status >= 500) break;
+          L.pending.shift(); save();                                              // done, or rejected for good
+        }
+      } finally { flushing = false; }
+    }
+
+    function queue(g) {
+      if (!["daily", "archive", "unlimited"].includes(g.mode)) return;
+      L.pending.push({ mode: g.mode, day: g.day, path: g.path.slice() });
+      save(); flush();
+    }
+
+    function started(g) {
+      if (!on || g.mode !== "daily" || L.started === g.day) return;
+      L.started = g.day; save();
+      call("/api/start", { day: g.day }).catch(() => {});
+    }
+
+    // First time with the leaderboard: send puzzles already solved on this device (the server checks each one)
+    if (on && !L.synced) {
+      const today = todayNumber();
+      Object.values(store.archive).forEach(g => {
+        if (g && g.status === "won") L.pending.push({ mode: g.day === today ? "daily" : "archive", day: g.day, path: g.path.slice() });
+      });
+      L.synced = true;
+    }
+    save();
+    if (on) setTimeout(flush, 1500);
+    window.addEventListener("online", flush);
+
+    // ----- the leaderboard window -----
+    let tab = "today";
+    const fmtTime = s => s == null ? "" : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const parTxt = (steps, par) => steps < par ? `${par - steps} under par` : steps === par ? "par" : `+${steps - par}`;
+
+    function showNick(edit) {
+      $("lb-nick").classList.toggle("hidden", !edit);
+      $("lb-who").classList.toggle("hidden", edit || !L.nick);
+      $("lb-who-name").textContent = L.nick || "";
+      if (edit) { $("lb-nick-input").value = L.nick || ""; $("lb-nick-err").textContent = ""; }
+    }
+
+    async function load() {
+      const list = $("lb-list"), me = $("lb-me");
+      list.innerHTML = `<li class="lb-empty">Loading…</li>`; me.textContent = "";
+      document.querySelectorAll("[data-lb]").forEach(b => b.classList.toggle("active", b.dataset.lb === tab));
+      await flush();
+      let r;
+      try {
+        r = await call(`/api/board?type=${tab}&day=${todayNumber()}&token=${encodeURIComponent(store.token)}`);
+      } catch { list.innerHTML = `<li class="lb-empty">Can’t reach the leaderboard. Check your connection.</li>`; return; }
+      if (!r.ok) { list.innerHTML = `<li class="lb-empty">The leaderboard is having a moment. Try again soon.</li>`; return; }
+      if (tab === "today") {
+        list.innerHTML = r.rows.length ? r.rows.map((x, i) =>
+          `<li class="${x.me ? "me" : ""}"><span class="lb-pos">${i + 1}</span><span class="lb-name">${esc(x.nick)}</span>` +
+          `<span class="lb-val">${x.steps} steps <small>${parTxt(x.steps, x.par)}${x.secs != null ? " · " + fmtTime(x.secs) : ""}</small></span></li>`).join("")
+          : `<li class="lb-empty">No one has solved today’s Daily yet. Be the first!</li>`;
+        me.innerHTML = r.mine ? `You’re <b>#${r.mine.place}</b> today out of ${r.total.toLocaleString()} solvers.`
+          : "Solve today’s Daily to get on this board. Fewest steps wins, then fastest.";
+      } else {
+        list.innerHTML = r.rows.length ? r.rows.map((x, i) => {
+          const rk = RANKS[rankIndex(x.points)];
+          return `<li class="${x.me ? "me" : ""}"><span class="lb-pos">${i + 1}</span><span class="lb-name">${rk[2]} ${esc(x.nick)}</span>` +
+            `<span class="lb-val">${x.points.toLocaleString()} <small>pts</small></span></li>`;
+        }).join("") : `<li class="lb-empty">No scores yet.</li>`;
+        me.innerHTML = r.mine && r.mine.points ? `You’re <b>#${r.mine.place}</b> with ${r.mine.points.toLocaleString()} checked points.`
+          : "Solve puzzles to earn points. Daily, Archive and up to 5 Unlimited a day count.";
+      }
+      if (!L.nick && r.mine) me.innerHTML += " Pick a name above to show up on the board.";
+    }
+
+    function open() {
+      closeModals();
+      $("modal-board").classList.remove("hidden");
+      showNick(!L.nick);
+      track("leaderboard");
+      load();
+    }
+
+    if (on) {
+      $("btn-board").classList.remove("hidden");
+      $("btn-board").onclick = open;
+      document.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => { tab = b.dataset.lb; load(); });
+      $("lb-change").onclick = () => showNick(true);
+      $("lb-nick").onsubmit = async e => {
+        e.preventDefault();
+        const err = $("lb-nick-err");
+        err.textContent = "Saving…";
+        let r;
+        try { r = await call("/api/nick", { nick: $("lb-nick-input").value }); }
+        catch { err.textContent = "Can’t reach the leaderboard. Check your connection."; return; }
+        if (!r.ok) { err.textContent = r.error || "That didn’t work. Try another name."; return; }
+        L.nick = r.nick; save();
+        showNick(false);
+        load();
+      };
+    }
+    return { queue, started, open };
+  })();
 
   // ---------- boot ----------
   game = getGame(mode);

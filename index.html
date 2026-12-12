@@ -6,7 +6,7 @@
 <title>Goonle</title>
 <meta name="description" content="Goonle — the daily word ladder to GOON. Change one letter at a time and reach GOON in as few steps as possible.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
-<link rel="stylesheet" href="style.css?v=20261212c">
+<link rel="stylesheet" href="style.css?v=20261213a">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4390175891312179"
      crossorigin="anonymous"></script>
 </head>
@@ -14,7 +14,10 @@
 <div class="sky" aria-hidden="true"></div>
 
 <header>
-  <button class="icon-btn" id="btn-help" aria-label="How to play">?</button>
+  <div class="head-left">
+    <button class="icon-btn" id="btn-help" aria-label="How to play">?</button>
+    <button class="icon-btn hidden" id="btn-board" aria-label="Leaderboard">🏆</button>
+  </div>
   <div class="brand">
     <svg class="splash" viewBox="0 0 40 40" aria-hidden="true">
       <g fill="#fff">
@@ -103,6 +106,8 @@
       Every puzzle you solve earns points: Daily 100, Archive 50, Unlimited 20 (first 5 a day).
       Bonus for beating par (+60), hitting par (+40) or one over (+15), and up to +100 for a Daily streak.
       Climb 10 ranks, from 🔩 The Innocent and 🌱 Grass Toucher through Bronze, Silver, Gold, Emerald, Ruby, Platinum and Diamond, all the way to 👑 The Goonfather.</p>
+    <p><b>🎬 Video contest</b><br>
+      Make a video about Goonle and win $100. <a href="contest.html" style="color:var(--gold)">See the rules</a>.</p>
     <p style="font-size:11px;margin-bottom:0"><a href="privacy.html" style="color:var(--muted)">Privacy Policy</a></p>
   </div>
 </div>
@@ -140,7 +145,33 @@
       <button class="pill" id="btn-share-streak">Share streak</button>
     </div>
     <p class="countdown" id="countdown"></p>
+    <a class="contest-banner" href="contest.html">🎬 Win $100: make a Goonle video <span>→</span></a>
     <div class="ad-slot" id="ad-stats" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- Leaderboard modal -->
+<div class="modal hidden" id="modal-board" role="dialog" aria-modal="true" aria-labelledby="board-title">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <h2 id="board-title">Leaderboard</h2>
+    <form class="lb-nick hidden" id="lb-nick">
+      <label for="lb-nick-input">Pick a name for the leaderboard</label>
+      <div class="lb-nick-row">
+        <input id="lb-nick-input" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="3 to 16 letters or numbers">
+        <button class="pill primary" type="submit">Save</button>
+      </div>
+      <p class="lb-err" id="lb-nick-err"></p>
+    </form>
+    <p class="lb-who hidden" id="lb-who">Playing as <b id="lb-who-name"></b> · <button class="linkish" id="lb-change" type="button">change</button></p>
+    <div class="lb-tabs">
+      <button data-lb="today" class="active" type="button">Today</button>
+      <button data-lb="all" type="button">All-time</button>
+    </div>
+    <p class="lb-me" id="lb-me"></p>
+    <ol class="lb-list" id="lb-list"></ol>
+    <p class="lb-note">Every ladder is checked by the server, so scores can’t be faked.</p>
+    <a class="contest-banner" href="contest.html">🎬 Win $100: make a Goonle video <span>→</span></a>
   </div>
 </div>
 
@@ -154,8 +185,8 @@
   </div>
 </div>
 
-<script src="words.js?v=20261212c"></script>
-<script src="game.js?v=20261212c"></script>
+<script src="words.js?v=20261213a"></script>
+<script src="game.js?v=20261213a"></script>
 <style>
   ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   /* side ads: 300x600 on big screens, 160x600 on medium ones, hidden on phones and short windows */
