@@ -66,19 +66,13 @@
   </div>
 </main>
 
+<!-- Phone ad: a small banner above the keyboard, phones only -->
+<div class="phone-ad" id="ad-phone" aria-label="Advertisement"></div>
 <div class="keyboard" id="keyboard"></div>
 
 <!-- Side ads: only on wide screens, beside the game column -->
-<aside class="rail rail-left" aria-label="Advertisement">
-  <ins class="adsbygoogle rail-ad"
-       data-ad-client="ca-pub-4390175891312179"
-       data-ad-slot="8134355788"></ins>
-</aside>
-<aside class="rail rail-right" aria-label="Advertisement">
-  <ins class="adsbygoogle rail-ad"
-       data-ad-client="ca-pub-4390175891312179"
-       data-ad-slot="3263951296"></ins>
-</aside>
+<aside class="rail rail-left" id="ad-left" aria-label="Advertisement"></aside>
+<aside class="rail rail-right" id="ad-right" aria-label="Advertisement"></aside>
 
 
 <!-- Help modal -->
@@ -126,15 +120,7 @@
       <button class="pill" id="btn-share-streak">Share streak</button>
     </div>
     <p class="countdown" id="countdown"></p>
-    <div class="ad-slot" style="margin-top:12px">
-      <!-- Advertisement -->
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-client="ca-pub-4390175891312179"
-           data-ad-slot="5343319723"
-           data-ad-format="auto"
-           data-full-width-responsive="false"></ins>
-    </div>
+    <div class="ad-slot" id="ad-stats" style="margin-top:12px"></div>
   </div>
 </div>
 
@@ -164,30 +150,53 @@
   @media (min-width: 1100px) and (min-height: 640px) {
     .rail, .rail-ad { width: 300px; height: 600px; }
   }
+  /* phone banner: 320x50 above the keyboard; folds away if Google has no ad to show */
+  .phone-ad { display: none; }
+  @media (max-width: 799px) {
+    .phone-ad { display: flex; justify-content: center; flex: none; height: 50px; margin: 2px auto 3px; overflow: hidden; }
+    .phone-ad-unit { display: block; width: 320px; height: 50px; }
+    .phone-ad:has(ins[data-ad-status="unfilled"]) { display: none; }
+  }
 </style>
 <script>
-  // Load the Statistics ad the first time that window opens (an ad in a hidden window can't size itself).
+  // Each ad slot is created only when it's about to be seen, then filled.
+  // (Google fills the next empty slot on the page, so hidden empty slots would steal the ad.)
+  function goonleAd(boxId, slot, cls, extra) {
+    var box = document.getElementById(boxId);
+    if (!box || box.firstChild) return;
+    var ins = document.createElement("ins");
+    ins.className = "adsbygoogle " + cls;
+    ins.setAttribute("data-ad-client", "ca-pub-4390175891312179");
+    ins.setAttribute("data-ad-slot", slot);
+    for (var k in extra || {}) ins.setAttribute(k, extra[k]);
+    box.appendChild(ins);
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+  }
+  // Statistics ad: the first time that window opens (an ad in a hidden window can't size itself).
   (function () {
-    var m = document.getElementById("modal-stats"), done = false;
+    var m = document.getElementById("modal-stats");
     function go() {
-      if (done || m.classList.contains("hidden")) return;
-      done = true;
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      if (m.classList.contains("hidden")) return;
+      goonleAd("ad-stats", "5343319723", "stats-ad",
+        { style: "display:block", "data-ad-format": "rectangle", "data-full-width-responsive": "false" });
     }
     new MutationObserver(go).observe(m, { attributes: true, attributeFilter: ["class"] });
     go();
   })();
-  // Side ads load only once the window is wide enough to show them.
+  // Phone banner on narrow screens, side ads on wide ones.
   (function () {
-    var mq = matchMedia("(min-width: 800px) and (min-height: 640px)"), done = false;
+    var phone = matchMedia("(max-width: 799px)");
+    var wide = matchMedia("(min-width: 800px) and (min-height: 640px)");
     function go() {
-      if (done || !mq.matches) return;
-      done = true;
-      document.querySelectorAll(".rail-ad").forEach(function () {
-        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
-      });
+      if (phone.matches) goonleAd("ad-phone", "6678124680", "phone-ad-unit");
+      if (wide.matches) {
+        goonleAd("ad-left", "8134355788", "rail-ad");
+        goonleAd("ad-right", "3263951296", "rail-ad");
+      }
     }
-    if (mq.addEventListener) mq.addEventListener("change", go); else mq.addListener(go);
+    [phone, wide].forEach(function (mq) {
+      if (mq.addEventListener) mq.addEventListener("change", go); else mq.addListener(go);
+    });
     go();
   })();
 </script>
