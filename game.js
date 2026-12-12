@@ -147,6 +147,48 @@
     dist: { under: 0, par: 0, p1: 0, p2: 0, p3: 0, lost: 0 },
   };
 
+  // ---------- points & ranks ----------
+  // Every solved puzzle earns points once (saved on the game as g.pts). Points stack up into ranks.
+  const RANKS = [
+    [0, "Rookie"], [150, "Goon Cadet"], [500, "Gooner"], [1200, "Seasoned Gooner"],
+    [2500, "Goon Captain"], [4500, "Master Gooner"], [7500, "Goon Lord"],
+    [12000, "Goon Emperor"], [20000, "Goon God"],
+  ];
+  const MODE_BASE = { daily: 100, archive: 50, reverse: 50, unlimited: 30 };
+  function scoreGame(g, streak = 0) {
+    const d = g.path.length - 1 - g.par;
+    const parBonus = d < 0 ? 60 : d === 0 ? 40 : d === 1 ? 15 : d === 2 ? 5 : 0;
+    const streakBonus = g.mode === "daily" ? Math.min(100, 10 * Math.max(0, streak - 1)) : 0;
+    return { base: MODE_BASE[g.mode] ?? 30, parBonus, streakBonus,
+             total: (MODE_BASE[g.mode] ?? 30) + parBonus + streakBonus };
+  }
+  function rankIndex(pts) {
+    let i = 0;
+    while (i + 1 < RANKS.length && pts >= RANKS[i + 1][0]) i++;
+    return i;
+  }
+  function rankInfo(pts = store.points) {
+    const i = rankIndex(pts);
+    const next = RANKS[i + 1];
+    const from = RANKS[i][0];
+    return { i, name: RANKS[i][1], pts, next: next && next[1], need: next ? next[0] - pts : 0,
+             progress: next ? (pts - from) / (next[0] - from) : 1 };
+  }
+  // First run with points: give credit for puzzles already solved before ranks existed.
+  if (typeof store.points !== "number") {
+    store.points = 0;
+    const credit = g => {
+      if (g && g.status === "won" && g.pts == null) { g.pts = scoreGame({ ...g, mode: "archive" }).total; store.points += g.pts; }
+    };
+    Object.values(store.archive).forEach(credit);
+    const d = store.games.daily, a = d && store.archive[d.day];
+    if (d && d.status === "won" && d.pts == null && a && a.pts != null) d.pts = a.pts;  // same puzzle, already credited
+    credit(d);
+    credit(store.games.unlimited);
+    save();
+  }
+  let lastAward = null;   // {total, base, parBonus, streakBonus, rankUp} for the game just won
+
   // ---------- sound effects ----------
   // Every sound is synthesized with Web Audio (no audio files), so there's nothing extra to load.
   // Browsers only allow audio after the player's first tap or key press; the context is created then.
@@ -793,8 +835,18 @@
 
   function finish(won) {
     game.status = won ? "won" : "lost";
-    if (game.mode === "daily") { recordDaily(won); store.archive[game.day] = { ...game, mode: "archive" }; }
+    if (game.mode === "daily") recordDaily(won);
+    lastAward = null;
+    if (won && game.pts == null) {
+      const before = rankIndex(store.points);
+      const award = scoreGame(game, store.stats.streak);
+      game.pts = award.total;
+      store.points += award.total;
+      lastAward = { ...award, game, rankUp: rankIndex(store.points) > before };
+    }
+    if (game.mode === "daily") store.archive[game.day] = { ...game, mode: "archive" };
     save();
+    renderRankChip();
     render(true);
     if (won) {
       track(`solved-${game.mode}`);
@@ -805,7 +857,8 @@
       const msg = d < 0 ? "Shortcut through the stars! Under par! 🌠"
         : d === 0 ? "Right on par — perfect landing! ⭐"
         : d === 1 ? "Touchdown! One over par. 🚀" : `Made it! ${d} over par. 🚀`;
-      toast(msg, "good", 0);
+      toast(lastAward ? `${msg} +${lastAward.total} pts` : msg, "good", 0);
+      if (lastAward?.rankUp) track("rank-up");
       if (!finaleRuns()) setTimeout(openStats, 1400);   // otherwise the finale opens the stats when it ends
     } else {
       toast("Here’s a path to GOON 👇", "", 0);
@@ -916,7 +969,47 @@
     return s.lastDay != null && s.lastDay >= todayNumber() - 1 ? s.streak : 0;
   }
 
+  function renderRankChip() {
+    $("rank-chip-name").textContent = rankInfo().name;
+  }
+  $("rank-chip").onclick = openStats;
+
+  function renderRankCard() {
+    const r = rankInfo();
+    $("rank-name").textContent = r.name;
+    $("rank-pts").textContent = r.pts.toLocaleString();
+    $("rank-next").textContent = r.next
+      ? `${r.need.toLocaleString()} pts to ${r.next}` : "Top rank reached. You are the Goon God. 👑";
+    const aw = lastAward && lastAward.game === game ? lastAward : null;
+    const fill = $("rank-fill");
+    fill.style.transition = "none";
+    if (aw && !aw.seen) {
+      // first look after a win: the bar fills up from where it was before
+      const span = (RANKS[r.i + 1]?.[0] ?? r.pts) - RANKS[r.i][0] || 1;
+      const from = aw.rankUp ? 0 : Math.max(0, r.progress - aw.total / span);
+      fill.style.width = `${from * 100}%`;
+      void fill.offsetWidth;
+      fill.style.transition = "width .9s cubic-bezier(.2,.8,.2,1) .25s";
+      if (aw.rankUp) sfx.hint();
+      aw.seen = true;
+    }
+    fill.style.width = `${r.progress * 100}%`;
+    const award = $("rank-award");
+    award.classList.toggle("hidden", !aw);
+    if (aw) {
+      const parts = [`${aw.base} solve`];
+      if (aw.parBonus) parts.push(`${aw.parBonus} par bonus`);
+      if (aw.streakBonus) parts.push(`${aw.streakBonus} streak`);
+      award.innerHTML = `<b>+${aw.total} pts</b> <span>${parts.join(" + ")}</span>`;
+    }
+    $("rank-card").classList.toggle("up", !!(aw && aw.rankUp));
+    $("rank-list").innerHTML = RANKS.map(([at, name], i) =>
+      `<li class="${i < r.i ? "got" : i === r.i ? "now" : ""}"><span>${name}</span><span>${at.toLocaleString()}</span></li>`
+    ).join("");
+  }
+
   function openStats() {
+    renderRankCard();
     const s = store.stats;
     $("st-played").textContent = s.played;
     $("st-won").textContent = s.played ? Math.round((s.won / s.played) * 100) : 0;
@@ -979,7 +1072,8 @@
     // one row per step you played (the start word isn't yours, so it's left out)
     const grid = game.path.slice(1).map(w =>
       [...w].map((c, j) => c === game.target[j] ? "🟨" : "⬛").join("")).join("\n");
-    return `${label}\n${head}\n\n${grid}${withLink ? "\n\n" + SHARE_URL : ""}`;
+    const rank = `🏅 ${rankInfo().name} · ${store.points.toLocaleString()} pts`;
+    return `${label}\n${head}\n\n${grid}\n${rank}${withLink ? "\n\n" + SHARE_URL : ""}`;
   }
 
   async function copy(text) {
@@ -993,7 +1087,7 @@
   }
   $("btn-share").onclick = () => { track("share-results"); copy(shareText()); };
   $("btn-share-streak").onclick = () => track("share-streak") ||
-    copy(`I'm on a ${currentStreak()}-day Goonle streak (best ${store.stats.maxStreak})! Can you reach GOON?\n${SHARE_URL}`);
+    copy(`I'm on a ${currentStreak()}-day Goonle streak (best ${store.stats.maxStreak}), rank ${rankInfo().name}! Can you reach GOON?\n${SHARE_URL}`);
 
   function updateCountdown() {
     const now = new Date();
@@ -1009,6 +1103,7 @@
   // ---------- boot ----------
   game = getGame(mode);
   render();
+  renderRankChip();
   // take keyboard focus so typing works straight away, even when the page is embedded
   try { window.focus(); } catch { /* ignore */ }
   if (game.status === "won") toast("You’ve already landed today! Try Unlimited ⭐", "good", 0);
