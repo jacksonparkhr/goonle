@@ -113,6 +113,15 @@
       <button class="pill" id="btn-share-streak">Share streak</button>
     </div>
     <p class="countdown" id="countdown"></p>
+    <div class="ad-slot" style="margin-top:12px">
+      <!-- Advertisement -->
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-4390175891312179"
+           data-ad-slot="5343319723"
+           data-ad-format="auto"
+           data-full-width-responsive="false"></ins>
+    </div>
   </div>
 </div>
 
@@ -128,6 +137,20 @@
 
 <script src="words.js?v=20261202b"></script>
 <script src="game.js?v=20261202b"></script>
+<style>ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}</style>
+<script>
+  // Load the Statistics ad the first time that window opens (an ad in a hidden window can't size itself).
+  (function () {
+    var m = document.getElementById("modal-stats"), done = false;
+    function go() {
+      if (done || m.classList.contains("hidden")) return;
+      done = true;
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+    }
+    new MutationObserver(go).observe(m, { attributes: true, attributeFilter: ["class"] });
+    go();
+  })();
+</script>
 <script data-goatcounter="https://jts311.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
