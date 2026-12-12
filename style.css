@@ -151,19 +151,19 @@ main {
 
 /* keyboard */
 .keyboard {
-  width: 100%; max-width: 304px; margin: 0 auto; padding: 3.2px 6.4px calc(9.6px + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; gap: 4.8px; user-select: none;
+  width: 100%; max-width: 416px; margin: 0 auto; padding: 4px 6px calc(10px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 7px; user-select: none;
 }
-.kb-row { display: flex; gap: 4px; justify-content: center; }
+.kb-row { display: flex; gap: 5px; justify-content: center; }
 .key {
-  flex: 1; max-width: 27.2px; height: 35.2px; border-radius: 4.8px; border: none;
-  background: #5a5a5c; color: var(--text); font-weight: 700; font-size: 11.2px;
+  flex: 1; min-width: 0; padding: 0; max-width: 44px; height: 50px; border-radius: 6px; border: none;
+  background: #5a5a5c; color: var(--text); font-weight: 700; font-size: 16px;
   text-transform: uppercase; cursor: pointer;
 }
-.key.wide { flex: 1.6; max-width: 44.8px; font-size: 9.6px; }
+.key.wide { flex: 1.6; max-width: 68px; font-size: 12px; }
 .key:active { background: #6a6a6c; }
 .key.hot { background: #6b5d45; }
-.kb-spacer { flex: .5; max-width: 12.8px; }
+.kb-spacer { flex: .5; max-width: 20px; }
 
 /* modals */
 .modal {
@@ -231,11 +231,11 @@ main {
 
 @media (max-width: 400px) {
   .brand h1 { font-size: 20.8px; }
-  .key { height: 35.2px; font-size: 11.2px; }
-  .kb-row { gap: 3.2px; }
+  .kb-row { gap: 4px; }
 }
 @media (max-height: 700px) {
-  .key { height: 32px; }
+  .key { height: 42px; }
+  .keyboard { gap: 5px; }
 }
 
 /* splash animation: drops fly from the keyboard, splat on the tile, spray and drip */
