@@ -374,3 +374,22 @@ header > .head-right { justify-self: end; }
   color: var(--gold); font-weight: 800; font-size: 13px; text-decoration: none;
 }
 .contest-banner:hover { background: #e8d9b52a; }
+
+/* Instagram follow promos */
+.ig-link { display: block; text-align: center; margin: 2px auto 6px; font-size: 11px; color: var(--muted); text-decoration: none; }
+.ig-link b { color: var(--gold); font-weight: 800; }
+.ig-link:hover b { text-decoration: underline; }
+.ig-banner {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 9px 10px 9px 12px;
+  border-radius: 10px; text-decoration: none; color: #f2f2f2;
+  background: linear-gradient(#262626, #262626) padding-box,
+              linear-gradient(90deg, #f58529, #dd2a7b, #8134af) border-box;
+  border: 1.5px solid transparent;
+}
+.ig-banner:hover { background: linear-gradient(#2e2e2e, #2e2e2e) padding-box, linear-gradient(90deg, #f58529, #dd2a7b, #8134af) border-box; }
+.ig-ico { font-size: 20px; line-height: 1; }
+.ig-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.ig-txt b { font-size: 13px; }
+.ig-txt small { font-size: 11px; color: var(--muted); }
+.ig-go { padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #fff;
+  background: linear-gradient(90deg, #f58529, #dd2a7b, #8134af); }
