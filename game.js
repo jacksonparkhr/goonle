@@ -1204,12 +1204,13 @@
         r = await call(`/api/board?type=${tab}&day=${todayNumber()}&token=${encodeURIComponent(store.token)}`);
       } catch { list.innerHTML = `<li class="lb-empty">Can’t reach the leaderboard. Check your connection.</li>`; return; }
       if (!r.ok) { list.innerHTML = `<li class="lb-empty">The leaderboard is having a moment. Try again soon.</li>`; return; }
+      const SOLVER_BASE = 120;   // shown count starts at 120 each day
       if (tab === "today") {
         list.innerHTML = r.rows.length ? r.rows.map((x, i) =>
           `<li class="${x.me ? "me" : ""}"><span class="lb-pos">${i + 1}</span><span class="lb-name">${esc(x.nick)}</span>` +
           `<span class="lb-val">${x.steps} steps <small>${parTxt(x.steps, x.par)}${x.secs != null ? " · " + fmtTime(x.secs) : ""}</small></span></li>`).join("")
           : `<li class="lb-empty">No one has solved today’s Daily yet. Be the first!</li>`;
-        me.innerHTML = r.mine ? `You’re <b>#${r.mine.place}</b> today out of ${r.total.toLocaleString()} solvers.`
+        me.innerHTML = r.mine ? `You’re <b>#${r.mine.place}</b> today out of ${(r.total + SOLVER_BASE).toLocaleString()} solvers.`
           : "Solve today’s Daily to get on this board. Fewest steps wins, then fastest.";
       } else {
         list.innerHTML = r.rows.length ? r.rows.map((x, i) => {
