@@ -393,3 +393,10 @@ header > .head-right { justify-self: end; }
 .ig-txt small { font-size: 11px; color: var(--muted); }
 .ig-go { padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #fff;
   background: linear-gradient(90deg, #f58529, #dd2a7b, #8134af); }
+
+/* shown instead of the game when another site embeds goonle.fun in a frame */
+html.framed body > *:not(.framed-card) { display: none !important; }
+.framed-card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: #212121; color: #f2f2f2; text-decoration: none; font-family: system-ui, sans-serif; text-align: center; }
+.framed-card b { font-size: 24px; }
+.framed-card span { padding: 10px 22px; border-radius: 99px; background: #e6d3b3; color: #2b2214; font-weight: 800; font-size: 18px; }

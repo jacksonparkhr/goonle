@@ -2,16 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // Goonle only runs on goonle.fun. If another site puts it in a frame, show a link to the real one instead.
+  if (window.top !== window.self) {
+    document.documentElement.className += " framed";
+    document.addEventListener("DOMContentLoaded", function () {
+      document.body.innerHTML = '<a class="framed-card" href="https://goonle.fun/" target="_blank" rel="noopener">' +
+        '<b>Play the official Goonle</b><span>goonle.fun \u2192</span></a>';
+    });
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Goonle – The Daily Word Ladder to GOON | Play Free</title>
-<meta name="description" content="Play Goonle free: change one letter at a time and reach GOON in as few steps as possible. A new daily puzzle every day, plus Unlimited, Archive, ranks and a leaderboard.">
+<title>Goonle – Official Daily Word Ladder to GOON | Play Free</title>
+<meta name="description" content="The official Goonle, the original daily word ladder at goonle.fun. Play free: change one letter at a time and reach GOON in as few steps as possible. A new daily puzzle every day, plus Unlimited, Archive, ranks and a leaderboard.">
 <link rel="canonical" href="https://goonle.fun/">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#212121">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Goonle">
-<meta property="og:title" content="Goonle – The Daily Word Ladder to GOON">
+<meta property="og:title" content="Goonle – Official Daily Word Ladder to GOON">
 <meta property="og:description" content="Change one letter at a time and reach GOON in as few steps as possible. New puzzle every day.">
 <meta property="og:url" content="https://goonle.fun/">
 <meta property="og:image" content="https://goonle.fun/og.png">
@@ -19,7 +29,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Goonle: the daily word ladder to GOON. WOLF, GOLF, GOOF, GOON.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Goonle – The Daily Word Ladder to GOON">
+<meta name="twitter:title" content="Goonle – Official Daily Word Ladder to GOON">
 <meta name="twitter:description" content="Change one letter at a time and reach GOON in as few steps as possible. New puzzle every day.">
 <meta name="twitter:image" content="https://goonle.fun/og.png">
 <script type="application/ld+json">
@@ -30,12 +40,25 @@
       "@type": "WebSite",
       "@id": "https://goonle.fun/#website",
       "name": "Goonle",
-      "alternateName": ["goonle.fun", "Goonle word ladder"],
-      "url": "https://goonle.fun/"
+      "alternateName": ["goonle.fun", "Goonle Official", "Goonle word ladder"],
+      "url": "https://goonle.fun/",
+      "publisher": { "@id": "https://goonle.fun/#org" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://goonle.fun/#org",
+      "name": "Goonle",
+      "url": "https://goonle.fun/",
+      "logo": "https://goonle.fun/img/goonle-logo.png",
+      "foundingDate": "2026-12",
+      "founder": { "@type": "Person", "name": "Jackson" },
+      "sameAs": ["https://www.instagram.com/goonle.fun/"]
     },
     {
       "@type": "VideoGame",
       "name": "Goonle",
+      "author": { "@id": "https://goonle.fun/#org" },
+      "publisher": { "@id": "https://goonle.fun/#org" },
       "url": "https://goonle.fun/",
       "description": "A free daily word ladder game. Change one letter at a time, making a real word at every step, and reach GOON in as few steps as possible.",
       "image": "https://goonle.fun/og.png",
@@ -58,7 +81,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=20261213g">
+<link rel="stylesheet" href="style.css?v=20261213h">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4390175891312179"
      crossorigin="anonymous"></script>
 </head>
@@ -256,8 +279,8 @@
   </div>
 </div>
 
-<script src="words.js?v=20261213g"></script>
-<script src="game.js?v=20261213g"></script>
+<script src="words.js?v=20261213h"></script>
+<script src="game.js?v=20261213h"></script>
 <style>
   ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   /* ad boxes stay closed until Google actually delivers an ad, so nothing jumps open and shut */
