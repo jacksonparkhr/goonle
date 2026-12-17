@@ -1077,7 +1077,8 @@
     const done = game.status !== "playing";
     $("result-box").classList.toggle("hidden", !done);
     if (done) renderResultCard($("result-box"));
-    $("btn-share").disabled = !done;
+    $("btn-share").classList.toggle("hidden", !done);
+    $("more-stats").open = !done;                         // after a game, keep the window short
     updateCountdown();
     $("modal-stats").classList.remove("hidden");
   }
