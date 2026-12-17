@@ -1236,7 +1236,7 @@
       await flush();
       let r;
       try {
-        r = await call(`/api/board?type=${tab}&day=${todayNumber()}&token=${encodeURIComponent(store.token)}`);
+        r = await call("/api/board", { type: tab, day: todayNumber() });   // POST keeps the private token out of the URL
       } catch { list.innerHTML = `<li class="lb-empty">Can’t reach the leaderboard. Check your connection.</li>`; return; }
       if (!r.ok) { list.innerHTML = `<li class="lb-empty">The leaderboard is having a moment. Try again soon.</li>`; return; }
       const SOLVER_BASE = 120;   // shown count starts at 120 each day
