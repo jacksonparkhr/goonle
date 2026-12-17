@@ -859,6 +859,7 @@
     if (won) lb.queue(game);
     save();
     renderRankChip();
+    renderStreakChip();
     render(true);
     if (won) {
       track(`solved-${game.mode}`);
@@ -991,6 +992,38 @@
     $("rank-chip-name").textContent = r.name;
   }
   $("rank-chip").onclick = openStats;
+  $("streak-chip").onclick = openStats;
+
+  // 🔥 count on the main screen, shown once there is a streak to protect
+  function renderStreakChip() {
+    const n = currentStreak();
+    $("streak-chip").textContent = `🔥 ${n}`;
+    $("streak-chip").setAttribute("aria-label", `${n}-day streak`);
+    $("streak-chip").classList.toggle("hidden", !n);
+    $("streak-dot").classList.toggle("hidden", !n);
+  }
+
+  // Streak card at the top of Statistics: how long the streak is and what keeps it going
+  function renderStreakCard() {
+    const s = store.stats, today = todayNumber(), n = currentStreak();
+    const solved = n > 0 && s.lastDay === today;      // today's Daily is already solved
+    const lost = !n && s.lastPlayedDay === today;     // today's Daily was given up
+    $("streak-card").classList.toggle("hidden", !n && !lost);
+    if (!n && !lost) return;
+    $("streak-card").classList.toggle("risk", n > 0 && !solved);
+    $("streak-title").textContent = n ? `${n}-day streak` : "Start a new streak";
+    $("streak-msg").textContent = solved ? `Come back tomorrow to make it ${n + 1}.`
+      : n ? "Solve today’s Daily to keep it alive!"
+      : "Solve tomorrow’s Daily to get it going again.";
+    // the last 7 days, today on the right
+    $("streak-week").innerHTML = "";
+    for (let d = today - 6; d <= today; d++) {
+      const c = document.createElement("span");
+      c.className = (n && d <= s.lastDay && d > s.lastDay - n ? "on" : "") + (d === today ? " today" : "");
+      c.textContent = "SMTWTFS"[dayDate(d).getDay()];
+      $("streak-week").append(c);
+    }
+  }
 
   function renderRankCard() {
     const r = rankInfo();
@@ -1030,6 +1063,7 @@
 
   function openStats() {
     renderRankCard();
+    renderStreakCard();
     const s = store.stats;
     $("st-played").textContent = s.played;
     $("st-won").textContent = s.played ? Math.round((s.won / s.played) * 100) : 0;
@@ -1257,6 +1291,7 @@
   game = getGame(mode);
   render();
   renderRankChip();
+  renderStreakChip();
   // take keyboard focus so typing works straight away, even when the page is embedded
   try { window.focus(); } catch { /* ignore */ }
   if (game.status === "won") toast("You’ve already landed today! Try Unlimited ⭐", "good", 0);

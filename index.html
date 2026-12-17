@@ -81,7 +81,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="style.css?v=20261213h">
+<link rel="stylesheet" href="style.css?v=20261217a">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4390175891312179"
      crossorigin="anonymous"></script>
 </head>
@@ -136,6 +136,8 @@
     <span class="dot">•</span>
     <span>Steps <b id="steps">0</b></span>
     <span class="dot">•</span>
+    <button class="rank-chip hidden" id="streak-chip"></button>
+    <span class="dot hidden" id="streak-dot">•</span>
     <button class="rank-chip" id="rank-chip" aria-label="Your rank"><span id="rank-chip-emoji">🔩</span> <span id="rank-chip-name">The Innocent</span></button>
   </div>
 
@@ -210,6 +212,11 @@
   <div class="card">
     <button class="close" data-close>×</button>
     <h2 id="stats-title">Statistics</h2>
+    <div class="streak-card hidden" id="streak-card">
+      <div class="streak-top"><span class="streak-fire">🔥</span><b id="streak-title"></b></div>
+      <div class="streak-week" id="streak-week" aria-hidden="true"></div>
+      <p class="streak-msg" id="streak-msg"></p>
+    </div>
     <div class="rank-card" id="rank-card">
       <div class="rank-top">
         <span class="rank-badge" id="rank-badge">Rank up!</span>
@@ -279,8 +286,8 @@
   </div>
 </div>
 
-<script src="words.js?v=20261213h"></script>
-<script src="game.js?v=20261213h"></script>
+<script src="words.js?v=20261217a"></script>
+<script src="game.js?v=20261217a"></script>
 <style>
   ins.adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
   /* ad boxes stay closed until Google actually delivers an ad, so nothing jumps open and shut */
