@@ -1078,7 +1078,7 @@
     $("result-box").classList.toggle("hidden", !done);
     if (done) renderResultCard($("result-box"));
     $("btn-share").classList.toggle("hidden", !done);
-    $("more-stats").open = !done;                         // after a game, keep the window short
+    $("more-stats").open = false;                         // always start short; players can tap to open
     updateCountdown();
     $("modal-stats").classList.remove("hidden");
   }
